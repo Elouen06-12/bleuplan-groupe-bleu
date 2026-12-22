@@ -1,0 +1,18 @@
+# BleuPlan — Groupe Bleu
+
+Le site est servi par GitHub Pages. Les véhicules, services, maintenances et plannings sont synchronisés dans Supabase et ne sont accessibles qu'aux comptes autorisés.
+
+## Première configuration
+
+1. Dans Supabase, ouvre **SQL Editor**, colle le contenu de [`supabase-setup.sql`](supabase-setup.sql), puis clique **Run**.
+2. Dans **Authentication → Providers → Email**, désactive **Allow new users to sign up**. Les visiteurs ne doivent pas pouvoir créer leur propre compte.
+3. Dans **Authentication → Users**, clique **Add user** et crée ton adresse e-mail et ton mot de passe de connexion à BleuPlan.
+4. Dans GitHub, ouvre **Settings → Pages**, sélectionne **GitHub Actions** comme source.
+5. Attends que l’action **Publish BleuPlan** soit terminée. Le site sera disponible à l'adresse :
+   `https://elouen06-12.github.io/bleuplan-groupe-bleu/`
+
+Pour autoriser un autre membre de l'équipe, crée son compte depuis **Supabase → Authentication → Users → Add user**. N'active pas les inscriptions publiques. Toutes les personnes autorisées ont accès en modification aux données partagées.
+
+## Sécurité
+
+La clé `sb_publishable_...` intégrée au site est une clé publique destinée aux navigateurs. La table Supabase bloque les accès anonymes avec RLS. Ne publie jamais de clé `service_role` ou `sb_secret_...`.
