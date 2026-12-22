@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BleuPlan — Réseau d'exploitation du Groupe Bleu</title>
+<style>
+  :root {
+    --navy: #14253d;
+    --navy-2: #1c3558;
+    --blue: #2764e7;
+    --blue-dark: #1d4ed8;
+    --pale: #f2f5fa;
+    --line: #e1e7f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --green: #14805e;
+    --orange: #b96b12;
+    --red: #c24141;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--pale);
+    color: var(--text);
+    font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .hidden { display: none !important; }
+
+  /* Écran de connexion plein écran */
+  .login-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background:
+      radial-gradient(circle at 18% 20%, rgba(39, 100, 231, 0.35), transparent 45%),
+      radial-gradient(circle at 82% 80%, rgba(14, 165, 233, 0.25), transparent 45%),
+      linear-gradient(135deg, #0b1628 0%, #102447 52%, #173668 100%);
+  }
+  .login-card {
+    width: 100%;
+    max-width: 440px;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 22px;
+    padding: 34px 30px;
+    box-shadow: 0 28px 70px rgba(4, 12, 28, 0.52);
+    animation: loginFadeIn 0.3s ease;
+  }
+  @keyframes loginFadeIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 22px;
+  }
+  .login-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    box-shadow: 0 12px 26px rgba(20, 37, 61, 0.28);
+    margin-bottom: 14px;
+  }
+  .login-badge {
+    display: inline-block;
+    background: #eaf0ff;
+    color: var(--blue-dark);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+  }
+  .login-brand h1 {
+    font-size: 21px;
+    line-height: 1.25;
+    color: var(--navy);
+    margin: 0 0 6px;
+    font-weight: 800;
+  }
+  .login-brand p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .login-error {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .login-submit {
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 100%);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 22px rgba(29, 78, 216, 0.28);
+  }
+  .login-footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* En-tête et mise en page principale */
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .logo {
+    background: #fff;
+    color: var(--navy);
+    border-radius: 12px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  header h1 { font-size: 19px; margin: 0; }
+  header p { margin: 2px 0 0; color: #cbd5e1; font-size: 12px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge-version {
+    background: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    padding: 5px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .user-pill {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 99px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .user-pill:hover { background: rgba(255, 255, 255, 0.22); }
+
+  .wrap { max-width: 1380px; margin: auto; padding: 20px 22px; }
+  .notice {
+    background: #eef4ff;
+    border: 1px solid #d5e3ff;
+    padding: 11px 14px;
+    border-radius: 12px;
+    color: #294a87;
+    font-size: 12.5px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #475569;
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-weight: 650;
+  }
+  .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 18px;
+  }
+  .stat, .panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 17px;
+  }
+  .stat small { color: var(--muted); font-weight: 600; }
+  .num { font-size: 27px; font-weight: 750; margin-top: 5px; }
+  .stat .accent { color: var(--blue); }
+  .panel { margin-bottom: 16px; }
+  .panelhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  h2 { font-size: 17px; margin: 0; }
+  h3 { font-size: 14px; margin: 0 0 10px; }
+  .subtle { color: var(--muted); font-size: 12px; }
+
+  button, .btn {
+    font: inherit;
+    border: 0;
+    border-radius: 9px;
+    padding: 9px 13px;
+    cursor: pointer;
+    font-weight: 650;
+  }
+  button.sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .primary { background: var(--blue); color: #fff; }
+  .secondary { background: #eef2f8; color: #334155; }
+  .danger { background: #fff0f0; color: var(--red); }
+
+  input, select, textarea {
+    width: 100%;
+    border: 1px solid #d5deea;
+    border-radius: 9px;
+    padding: 9px 10px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+  }
+  label { display: block; color: #475569; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+  .formgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .field { min-width: 0; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .search { max-width: 260px; }
+
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 680px; }
+  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  td { font-size: 13px; }
+  .empty { padding: 26px; text-align: center; color: var(--muted); }
+
+  .pill {
+    display: inline-block;
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 750;
+    background: #edf2f7;
+    color: #475569;
+  }
+  .pill.dispo { background: #e5f7ef; color: var(--green); }
+  .pill.service { background: #eaf0ff; color: #2857c5; }
+  .pill.maintenance { background: #fff3df; color: var(--orange); }
+  .pill.indispo { background: #ffeded; color: var(--red); }
+
+  /* Couleurs & pauses */
+  .swatches { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #cbd5e1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch.active { box-shadow: 0 0 0 2px var(--navy); }
+  .break-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .summary-box {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  /* Planning matriciel */
+  .planning-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .palette {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 14px;
+    position: sticky;
+    top: 14px;
+  }
+  .palette-item {
+    border: 1px solid var(--line);
+    border-left-width: 5px;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 9px;
+    background: #f8fafc;
+    cursor: grab;
+  }
+  .palette-item:active { cursor: grabbing; }
+  .palette-item b { display: block; font-size: 13px; }
+  .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; }
+  .matrix { width: 100%; border-collapse: collapse; min-width: 920px; background: #fff; }
+  .matrix th, .matrix td { border: 1px solid var(--line); padding: 8px; vertical-align: top; }
+  .matrix th { background: #f8fafc; color: var(--navy); font-size: 12px; text-transform: none; }
+  .veh-col { width: 195px; background: #f8fafc; font-weight: 650; }
+  .drop-cell { min-height: 92px; transition: background 0.12s ease; }
+  .drop-cell.drag-over { background: #e8f0ff; outline: 2px dashed var(--blue); outline-offset: -3px; }
+  .maint-banner {
+    background: #fff3df;
+    border: 1px solid #f6d399;
+    color: #92400e;
+    border-radius: 7px;
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .maint-banner.indispo { background: #ffeded; border-color: #fecaca; color: #991b1b; }
+  .mission-card {
+    border-radius: 9px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    color: #fff;
+    font-size: 11.5px;
+    cursor: grab;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  }
+  .mission-card:active { cursor: grabbing; }
+  .mission-card b { display: block; font-size: 12px; }
+  .mission-breaks { font-size: 10.5px; opacity: 0.95; margin-top: 3px; }
+
+  /* Modales */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 540px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-close { background: #eef2f8; color: #334155; border-radius: 8px; padding: 6px 10px; }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 99999;
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+    font-weight: 600;
+  }
+  .toast.success { background: var(--green); }
+  .toast.error { background: var(--red); }
+
+  footer { text-align: center; color: var(--muted); font-size: 11.5px; padding: 18px; }
+
+  @media (max-width: 980px) {
+    .planning-layout { grid-template-columns: 1fr; }
+    .palette { position: static; }
+  }
+  @media (max-width: 750px) {
+    .wrap { padding: 14px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .formgrid { grid-template-columns: 1fr 1fr; }
+    .search { max-width: none; }
+  }
+  @media (max-width: 480px) {
+    .formgrid { grid-template-columns: 1fr; }
+    .num { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PAGE DE CONNEXION PLEIN ÉCRAN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo">🚌</div>
+      <div class="login-badge">BleuPlan · V2.0</div>
+      <h1 id="loginWelcomeTitle">Bienvenue sur le réseau d'exploitation du Groupe Bleu</h1>
+      <p id="loginSubtitle">Connexion sécurisée au portail d'exploitation</p>
+    </div>
+    <div id="loginError" class="login-error">Identifiant ou mot de passe incorrect.</div>
+    <form id="loginForm">
+      <div class="field" style="margin-bottom:13px">
+        <label for="loginUser">Identifiant</label>
+        <input id="loginUser" required autocomplete="username" placeholder="EXPLOITATIONGROUPEBLEU">
+      </div>
+      <div class="field" style="margin-bottom:16px">
+        <label for="loginPass">Mot de passe</label>
+        <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••••••">
+      </div>
+      <button type="submit" class="login-submit">Se connecter</button>
+    </form>
+    <div class="login-footer">Accès réservé au personnel autorisé.</div>
+  </div>
+</div>
+
+<!-- APPLICATION PRINCIPALE -->
+<div id="appShell" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="logo">🚌</div>
+      <div>
+        <h1 id="headerNetworkName">BleuPlan — Groupe Bleu</h1>
+        <p>Gestion de parc, services journaliers avec pauses & planning matriciel</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge-version">V2.0 · GROUPE BLEU</span>
+      <button type="button" class="user-pill" id="headerUserBtn" onclick="logoutGroupeBleu()">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="notice">
+      <span>Données enregistrées localement dans votre navigateur (avec export/import JSON compatible V1/V2).</span>
+      <div class="actions">
+        <button type="button" class="secondary sm" onclick="exportData()">Exporter JSON</button>
+        <button type="button" class="secondary sm" onclick="document.getElementById('importFile').click()">Importer</button>
+        <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+      </div>
+    </div>
+
+    <nav>
+      <button type="button" class="tab active" data-tab="dashboard">Vue d’ensemble</button>
+      <button type="button" class="tab" data-tab="planning">Planning</button>
+      <button type="button" class="tab" data-tab="services">Services préprogrammés</button>
+      <button type="button" class="tab" data-tab="vehicles">Parc & Maintenance</button>
+      <button type="button" class="tab" data-tab="settings">Paramètres</button>
+    </nav>
+
+    <!-- VUE D'ENSEMBLE -->
+    <section id="dashboard">
+      <div class="stats">
+        <div class="stat"><small>Véhicules au parc</small><div class="num accent" id="statTotal">0</div></div>
+        <div class="stat"><small>Disponibles</small><div class="num" id="statAvailable">0</div></div>
+        <div class="stat"><small>Missions aujourd’hui</small><div class="num" id="statService">0</div></div>
+        <div class="stat"><small>Périodes maintenance</small><div class="num" id="statDown">0</div></div>
+      </div>
+      <div class="panel">
+        <div class="panelhead"><h2>Prochaines missions</h2><button type="button" class="secondary" onclick="showTab('planning')">Ouvrir le planning →</button></div>
+        <div id="nextTrips"></div>
+      </div>
+      <div class="panel">
+        <div class="panelhead"><h2>Aperçu du parc</h2><button type="button" class="secondary" onclick="showTab('vehicles')">Gérer le parc →</button></div>
+        <div id="recentVehicles"></div>
+      </div>
+    </section>
+
+    <!-- PLANNING MATRICIEL -->
+    <section id="planning" class="hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Planning matriciel par dépôt</h2>
+          <div class="actions">
+            <select id="depotFilter" style="width:auto;min-width:190px" onchange="renderPlanning()"></select>
+            <button type="button" class="secondary" onclick="shiftWeek(-7)">← Semaine préc.</button>
+            <button type="button" class="secondary" onclick="goToday()">Aujourd’hui</button>
+            <button type="button" class="secondary" onclick="shiftWeek(7)">Semaine suiv. →</button>
+          </div>
+        </div>
+        <p id="weekLabel" class="subtle" style="margin-top:0"></p>
+        <div class="planning-layout">
+          <div class="palette">
+            <h3>Services préprogrammés</h3>
+            <p class="subtle" style="margin-top:-4px">Glissez un service sur un véhicule/jour, ou glissez une mission existante pour la déplacer.</p>
+            <select id="paletteSectorFilter" style="margin-bottom:10px" onchange="renderPalette()">
+              <option value="">Tous les secteurs</option>
+            </select>
+            <div id="paletteList"></div>
+          </div>
+          <div class="matrix-wrap">
+            <div id="planningMatrix"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICES PRÉPROGRAMMÉS -->
+    <section id="services" class="hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <h2 id="serviceFormTitle">Créer un service journalier préprogrammé</h2>
+          <button type="button" class="secondary hidden" id="cancelServiceEdit" onclick="resetServiceForm()">Annuler</button>
+        </div>
+        <form id="serviceForm">
+          <input type="hidden" id="serviceId">
+          <div class="formgrid">
+            <div class="field"><label for="srvSector">Secteur *</label><input id="srvSector" required placeholder="Ex. Littoral"></div>
+            <div class="field"><label for="srvName">Nom du service *</label><input id="srvName" required placeholder="Ex. Service 01 — Journée"></div>
+            <div class="field"><label for="srvRoute">Itinéraire / destination *</label><input id="srvRoute" required placeholder="Ex. Gare ↔ Port ↔ Centre"></div>
+            <div class="field"><label for="srvStart">Heure début *</label><input id="srvStart" type="time" required value="06:00" onchange="updateServiceSummary()"></div>
+            <div class="field"><label for="srvEnd">Heure fin *</label><input id="srvEnd" type="time" required value="21:00" onchange="updateServiceSummary()"></div>
+            <div class="field">
+              <label for="srvColor">Couleur du service</label>
+              <input id="srvColor" type="color" value="#2764e7" style="height:38px;padding:3px" onchange="syncSwatch(this.value)">
+              <div class="swatches" id="srvSwatches"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div class="panelhead" style="margin-bottom:8px">
+              <h3 style="margin:0">Pauses / coupures dans la journée</h3>
+              <button type="button" class="secondary sm" id="addBreakBtn" onclick="addBreakRow()">+ Ajouter une pause</button>
+            </div>
+            <div id="srvBreaksList"></div>
+            <div class="summary-box" id="srvSummary"></div>
+          </div>
+
+          <div class="actions" style="margin-top:14px">
+            <button type="submit" class="primary">Enregistrer le service</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Bibliothèque des services</h2></div>
+        <div id="servicesTable"></div>
+      </div>
+    </section>
+
+    <!-- PARC & MAINTENANCE -->
+    <section id="vehicles" class="hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <h2 id="vehicleFormTitle">Ajouter un véhicule</h2>
+          <button type="button" class="secondary hidden" id="cancelVehicleEdit" onclick="resetVehicleForm()">Annuler</button>
+        </div>
+        <form id="vehicleForm">
+          <input type="hidden" id="vehicleId">
+          <div class="formgrid">
+            <div class="field"><label for="vFleet">Numéro de parc *</label><input id="vFleet" required placeholder="Ex. GB-101"></div>
+            <div class="field"><label for="vBrand">Marque</label><input id="vBrand" placeholder="Ex. Mercedes-Benz"></div>
+            <div class="field"><label for="vModel">Modèle</label><input id="vModel" placeholder="Ex. Citaro C2"></div>
+            <div class="field"><label for="vDepot">Dépôt *</label><input id="vDepot" required placeholder="Ex. Dépôt Nord"></div>
+            <div class="field"><label for="vStatus">État</label><select id="vStatus"><option>Disponible</option><option>En service</option><option>Maintenance</option><option>Indisponible</option></select></div>
+            <div class="field"><label for="vNotes">Observations</label><input id="vNotes" placeholder="Clim, PMR, remarques…"></div>
+          </div>
+          <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le véhicule</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Parc véhicules</h2><input class="search" id="vehicleSearch" placeholder="Rechercher…" oninput="renderVehicles()"></div>
+        <div id="vehicleTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Périodes de maintenance et d’indisponibilité</h2></div>
+        <form id="maintForm">
+          <div class="formgrid">
+            <div class="field"><label for="mVehicle">Véhicule *</label><select id="mVehicle" required></select></div>
+            <div class="field"><label for="mType">Type</label><select id="mType"><option value="Maintenance">Maintenance</option><option value="Indisponible">Indisponible</option></select></div>
+            <div class="field"><label for="mLabel">Motif *</label><input id="mLabel" required placeholder="Ex. Révision freins / CT"></div>
+            <div class="field"><label for="mStart">Date début *</label><input id="mStart" type="date" required></div>
+            <div class="field"><label for="mEnd">Date fin *</label><input id="mEnd" type="date" required></div>
+          </div>
+          <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Ajouter la période</button></div>
+        </form>
+        <div id="maintTable" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- PARAMÈTRES (ADMIN UNIQUEMENT) -->
+    <section id="settings" class="hidden">
+      <div class="panel">
+        <div class="panelhead"><h2>Réglages généraux du réseau</h2></div>
+        <form id="settingsForm">
+          <div class="formgrid" style="grid-template-columns:1fr 1fr">
+            <div class="field"><label for="setNetworkName">Nom du réseau</label><input id="setNetworkName" required></div>
+            <div class="field"><label for="setWelcomeTitle">Message d’accueil (connexion)</label><input id="setWelcomeTitle" required></div>
+          </div>
+          <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer les réglages</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Créer un accès utilisateur</h2></div>
+        <form id="userForm">
+          <div class="formgrid">
+            <div class="field"><label for="newUsername">Identifiant *</label><input id="newUsername" required placeholder="Ex. EXPLOIT_NORD"></div>
+            <div class="field"><label for="newPassword">Mot de passe *</label><input id="newPassword" type="text" required placeholder="Mot de passe"></div>
+            <div class="field"><label for="newUserRole">Rôle</label><select id="newUserRole"><option>Administrateur</option><option>Exploitant</option><option>Lecteur</option></select></div>
+          </div>
+          <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Créer le compte</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Comptes & profils utilisateurs</h2></div>
+        <div id="usersTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panelhead"><h2>Publication en ligne (lien fixe)</h2></div>
+        <p class="subtle" style="margin:0">Pour obtenir un lien <code>https://...</code> permanent accessible sur tout ordinateur, déposez ce fichier (renommé <code>index.html</code>) sur un hébergeur statique gratuit (ex. Netlify Drop ou GitHub Pages), puis utilisez Exporter/Importer JSON pour transférer vos données.</p>
+      </div>
+    </section>
+
+    <footer>BleuPlan · Réseau d'exploitation du Groupe Bleu · Version 2.0</footer>
+  </div>
+</div>
+
+<!-- MODALE ÉDITION MISSION -->
+<div id="tripModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Modifier la mission</h3>
+      <button type="button" class="modal-close" onclick="closeTripModal()">✕</button>
+    </div>
+    <form id="tripEditForm">
+      <input type="hidden" id="editTripId">
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label for="editTripName">Service / mission</label><input id="editTripName" required></div>
+        <div class="field"><label for="editTripRoute">Itinéraire / destination</label><input id="editTripRoute" required></div>
+        <div class="field"><label for="editTripStart">Début</label><input id="editTripStart" type="time" required></div>
+        <div class="field"><label for="editTripEnd">Fin</label><input id="editTripEnd" type="time" required></div>
+        <div class="field"><label for="editTripColor">Couleur</label><input id="editTripColor" type="color" style="height:38px;padding:3px"></div>
+        <div class="field"><label for="editTripStatus">Statut</label><select id="editTripStatus"><option>Prévu</option><option>Confirmé</option><option>Terminé</option><option>Annulé</option></select></div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="panelhead" style="margin-bottom:6px">
+          <h3 style="margin:0">Pauses de la mission</h3>
+          <button type="button" class="secondary sm" onclick="addEditBreakRow()">+ Pause</button>
+        </div>
+        <div id="editBreaksList"></div>
+      </div>
+      <div class="actions" style="justify-content:space-between;margin-top:16px">
+        <button type="button" class="danger" onclick="deleteCurrentTrip()">Supprimer</button>
+        <div class="actions">
+          <button type="button" class="secondary" onclick="closeTripModal()">Annuler</button>
+          <button type="submit" class="primary">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODALE ÉDITION PROFIL UTILISATEUR -->
+<div id="userModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Modifier le profil utilisateur</h3>
+      <button type="button" class="modal-close" onclick="closeUserModal()">✕</button>
+    </div>
+    <form id="userEditForm">
+      <input type="hidden" id="editUserId">
+      <div class="formgrid" style="grid-template-columns:1fr">
+        <div class="field"><label for="editUsername">Identifiant *</label><input id="editUsername" required></div>
+        <div class="field"><label for="editUserPassword">Mot de passe *</label><input id="editUserPassword" type="text" required></div>
+        <div class="field"><label for="editUserRole">Rôle</label><select id="editUserRole"><option>Administrateur</option><option>Exploitant</option><option>Lecteur</option></select></div>
+      </div>
+      <div class="actions" style="justify-content:flex-end;margin-top:16px">
+        <button type="button" class="secondary" onclick="closeUserModal()">Annuler</button>
+        <button type="submit" class="primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'bleuplan_groupe_bleu_v2';
+  const SESSION_KEY = 'bleuplan_session_v2';
+  const DEFAULT_USER = 'EXPLOITATIONGROUPEBLEU';
+  const DEFAULT_PASS = 'GroupeBleu85100!';
+  const SWATCHES = ['#2764e7', '#0ea5e9', '#14805e', '#b96b12', '#7c3aed', '#db2777', '#0f766e', '#c24141'];
+
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  function seedData() {
+    const t = todayISO();
+    const base = new Date(t + 'T12:00:00');
+    const shift = n => {
+      const d = new Date(base);
+      d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    return {
+      settings: {
+        networkName: 'BleuPlan — Groupe Bleu',
+        welcomeTitle: "Bienvenue sur le réseau d'exploitation du Groupe Bleu"
+      },
+      users: [
+        { id: 'u_admin', username: DEFAULT_USER, password: DEFAULT_PASS, role: 'Administrateur' },
+        { id: 'u_exploit', username: 'EXPLOIT_NORD', password: 'BleuExploit2026!', role: 'Exploitant' },
+        { id: 'u_lecteur', username: 'LECTEUR_GB', password: 'BleuLecture2026!', role: 'Lecteur' }
+      ],
+      vehicles: [
+        { id: 'v1', fleet: 'GB-101', brand: 'Mercedes-Benz', model: 'Citaro C2', depot: 'Dépôt Nord', status: 'Disponible', notes: 'Climatisé' },
+        { id: 'v2', fleet: 'GB-102', brand: 'Iveco', model: 'Urbanway 12', depot: 'Dépôt Nord', status: 'En service', notes: 'PMR' },
+        { id: 'v3', fleet: 'GB-103', brand: 'Heuliez', model: 'GX 337', depot: 'Dépôt Nord', status: 'Maintenance', notes: 'Révision' },
+        { id: 'v4', fleet: 'GB-201', brand: 'MAN', model: "Lion's City", depot: 'Dépôt Sud', status: 'Disponible', notes: 'Électrique' },
+        { id: 'v5', fleet: 'GB-202', brand: 'Mercedes-Benz', model: 'Citaro G', depot: 'Dépôt Sud', status: 'Disponible', notes: 'Articulé' },
+        { id: 'v6', fleet: 'GB-203', brand: 'Scania', model: 'Citywide', depot: 'Dépôt Sud', status: 'Indisponible', notes: 'Carrosserie' }
+      ],
+      services: [
+        { id: 's1', sector: 'Littoral', name: 'Service 01 — Journée', route: 'Gare ↔ Port ↔ Plage', start: '06:00', end: '21:00', color: '#2764e7', breaks: [{ start: '09:30', end: '10:15' }, { start: '13:00', end: '14:30' }] },
+        { id: 's2', sector: 'Littoral', name: 'Service 02 — Côtiers', route: 'Corniche ↔ Phare', start: '06:30', end: '20:30', color: '#0ea5e9', breaks: [{ start: '12:00', end: '13:15' }] },
+        { id: 's3', sector: 'Centre', name: 'Service 03 — Urbain', route: 'Hôpital ↔ Centre ↔ Gare', start: '06:00', end: '21:00', color: '#14805e', breaks: [{ start: '10:00', end: '10:30' }, { start: '14:00', end: '15:00' }] },
+        { id: 's4', sector: 'Périphérie', name: 'Service 04 — Zone', route: 'Parc Expo ↔ ZAC Est', start: '07:00', end: '19:30', color: '#b96b12', breaks: [{ start: '12:30', end: '13:30' }] },
+        { id: 's5', sector: 'Centre', name: 'Service 05 — Soirée', route: 'Gare ↔ Université', start: '08:00', end: '22:00', color: '#7c3aed', breaks: [{ start: '13:30', end: '15:00' }] }
+      ],
+      maintenances: [
+        { id: 'm1', vehicleId: 'v3', type: 'Maintenance', label: 'Révision freins & pneus', start: shift(-1), end: shift(2) },
+        { id: 'm2', vehicleId: 'v6', type: 'Indisponible', label: 'Immobilisation atelier', start: shift(0), end: shift(4) }
+      ],
+      trips: [
+        { id: 't1', vehicleId: 'v1', date: shift(0), name: 'Service 01 — Journée', route: 'Gare ↔ Port ↔ Plage', start: '06:00', end: '21:00', color: '#2764e7', status: 'Confirmé', breaks: [{ start: '09:30', end: '10:15' }, { start: '13:00', end: '14:30' }] },
+        { id: 't2', vehicleId: 'v2', date: shift(0), name: 'Service 03 — Urbain', route: 'Hôpital ↔ Centre ↔ Gare', start: '06:00', end: '21:00', color: '#14805e', breaks: [{ start: '10:00', end: '10:30' }] },
+        { id: 't3', vehicleId: 'v4', date: shift(1), name: 'Service 04 — Zone', route: 'Parc Expo ↔ ZAC Est', start: '07:00', end: '19:30', color: '#b96b12', breaks: [{ start: '12:30', end: '13:30' }] }
+      ]
+    };
+  }
+
+  let data;
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    data = raw && Array.isArray(raw.vehicles) ? raw : seedData();
+  } catch (e) {
+    data = seedData();
+  }
+  if (!Array.isArray(data.users) || !data.users.length) data.users = seedData().users;
+  if (!data.settings) data.settings = seedData().settings;
+
+  let sessionUser = null;
+  try {
+    sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  } catch (e) {
+    sessionUser = null;
+  }
+
+  let weekAnchor = new Date(todayISO() + 'T12:00:00');
+  let toastTimer = null;
+  const revealedPasswords = new Set();
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function toast(msg, kind = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast ${kind}`;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    renderAll();
+  }
+
+  function on(id, event, handler) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(event, handler);
+  }
+
+  function toMin(t) {
+    const [h, m] = String(t || '00:00').split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+
+  function fmtDur(mins) {
+    const m = Math.max(0, Math.round(mins));
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}h${String(m % 60).padStart(2, '0')}`;
+  }
+
+  function computeDurations(start, end, breaks = []) {
+    const span = Math.max(0, toMin(end) - toMin(start));
+    const pause = (breaks || []).reduce((acc, b) => acc + Math.max(0, toMin(b.end) - toMin(b.start)), 0);
+    return { span, pause, net: Math.max(0, span - pause) };
+  }
+
+  function formatDateFR(iso) {
+    if (!iso) return '—';
+    return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  // Rôles & permissions
+  function currentRole() {
+    if (!sessionUser) return 'Lecteur';
+    const found = data.users.find(u => u.id === sessionUser.id || u.username === sessionUser.username);
+    return (found && found.role) || sessionUser.role || 'Exploitant';
+  }
+  const isAdmin = () => currentRole() === 'Administrateur';
+  const canEdit = () => currentRole() !== 'Lecteur';
+
+  function applyBranding() {
+    const net = data.settings.networkName || 'BleuPlan — Groupe Bleu';
+    const welcome = data.settings.welcomeTitle || "Bienvenue sur le réseau d'exploitation du Groupe Bleu";
+    document.title = net;
+    document.getElementById('headerNetworkName').textContent = net;
+    document.getElementById('loginWelcomeTitle').textContent = welcome;
+  }
+
+  function applyPermissions() {
+    const role = currentRole();
+    const admin = isAdmin();
+    const edit = canEdit();
+
+    const settingsTab = document.querySelector('.tab[data-tab="settings"]');
+    if (settingsTab) settingsTab.classList.toggle('hidden', !admin);
+    if (!admin && !document.getElementById('settings').classList.contains('hidden')) {
+      showTab('dashboard');
+    }
+
+    ['serviceForm', 'vehicleForm', 'maintForm', 'tripEditForm'].forEach(id => {
+      const f = document.getElementById(id);
+      if (!f) return;
+      f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn').forEach(el => {
+        el.disabled = !edit;
+      });
+    });
+
+    document.querySelectorAll('.mission-card, .palette-item').forEach(el => {
+      el.draggable = edit;
+    });
+
+    const uname = sessionUser ? sessionUser.username : '';
+    document.getElementById('headerUserBtn').textContent = `${uname} (${role}) · Déconnexion`;
+  }
+
+  // Authentification
+  function showApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    applyBranding();
+    renderAll();
+  }
+
+  window.logoutGroupeBleu = function () {
+    sessionUser = null;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  };
+
+  on('loginForm', 'submit', e => {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const acc = data.users.find(x => x.username === u && x.password === p);
+    if (!acc) {
+      document.getElementById('loginError').style.display = 'block';
+      return;
+    }
+    document.getElementById('loginError').style.display = 'none';
+    sessionUser = { id: acc.id, username: acc.username, role: acc.role };
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser)); } catch (err) {}
+    showApp();
+    toast(`Bienvenue ${acc.username} (${acc.role})`, 'success');
+  });
+
+  // Navigation
+  window.showTab = function (id) {
+    if (id === 'settings' && !isAdmin()) {
+      toast('Accès réservé aux administrateurs.', 'error');
+      id = 'dashboard';
+    }
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('hidden', s.id !== id));
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    if (id === 'planning') renderPlanning();
+    if (id === 'services') renderServices();
+    if (id === 'vehicles') renderVehicles();
+    if (id === 'settings') renderSettings();
+    applyPermissions();
+  };
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // Dashboard
+  function renderDashboard() {
+    document.getElementById('statTotal').textContent = data.vehicles.length;
+    document.getElementById('statAvailable').textContent = data.vehicles.filter(v => v.status === 'Disponible').length;
+    document.getElementById('statService').textContent = data.trips.filter(t => t.date === todayISO() && t.status !== 'Annulé').length;
+    document.getElementById('statDown').textContent = data.maintenances.length;
+
+    const upcoming = data.trips
+      .filter(t => t.date >= todayISO() && t.status !== 'Annulé')
+      .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+      .slice(0, 6);
+
+    document.getElementById('nextTrips').innerHTML = upcoming.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Amplitude</th><th>Véhicule</th><th>Service</th><th>Itinéraire</th></tr></thead><tbody>${
+          upcoming.map(t => {
+            const v = data.vehicles.find(x => x.id === t.vehicleId);
+            return `<tr><td>${formatDateFR(t.date)}</td><td>${esc(t.start)}–${esc(t.end)}</td><td>${esc(v ? v.fleet : '—')}</td><td><b>${esc(t.name)}</b></td><td>${esc(t.route || '')}</td></tr>`;
+          }).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucune mission à venir.</div>';
+
+    document.getElementById('recentVehicles').innerHTML = data.vehicles.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Parc</th><th>Modèle</th><th>Dépôt</th><th>État</th></tr></thead><tbody>${
+          data.vehicles.map(v => {
+            const cl = v.status === 'Disponible' ? 'dispo' : v.status === 'En service' ? 'service' : v.status === 'Maintenance' ? 'maintenance' : 'indispo';
+            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${cl}">${esc(v.status)}</span></td></tr>`;
+          }).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucun véhicule.</div>';
+  }
+
+  // Services préprogrammés + pauses + couleurs
+  function renderSwatches() {
+    const box = document.getElementById('srvSwatches');
+    const cur = document.getElementById('srvColor').value;
+    box.innerHTML = SWATCHES.map(c => `<button type="button" class="swatch ${c.toLowerCase() === cur.toLowerCase() ? 'active' : ''}" style="background:${c}" onclick="selectSwatch('${c}')"></button>`).join('');
+  }
+  window.selectSwatch = c => { document.getElementById('srvColor').value = c; renderSwatches(); };
+  window.syncSwatch = () => renderSwatches();
+
+  function addBreakRow(containerId = 'srvBreaksList', b = { start: '12:00', end: '13:00' }) {
+    const row = document.createElement('div');
+    row.className = 'break-row';
+    row.innerHTML = `<input type="time" class="brk-start" value="${esc(b.start)}" onchange="updateServiceSummary()"><input type="time" class="brk-end" value="${esc(b.end)}" onchange="updateServiceSummary()"><button type="button" class="danger sm" onclick="this.parentElement.remove();updateServiceSummary()">✕</button>`;
+    document.getElementById(containerId).appendChild(row);
+    updateServiceSummary();
+  }
+  window.addBreakRow = (b) => addBreakRow('srvBreaksList', b);
+  window.addEditBreakRow = (b) => addBreakRow('editBreaksList', b);
+
+  function readBreaks(containerId) {
+    return [...document.querySelectorAll(`#${containerId} .break-row`)].map(r => ({
+      start: r.querySelector('.brk-start').value,
+      end: r.querySelector('.brk-end').value
+    })).filter(x => x.start && x.end && x.end > x.start);
+  }
+
+  window.updateServiceSummary = function () {
+    const s = document.getElementById('srvStart').value;
+    const e = document.getElementById('srvEnd').value;
+    const d = computeDurations(s, e, readBreaks('srvBreaksList'));
+    document.getElementById('srvSummary').innerHTML = `<span><b>Amplitude :</b> ${fmtDur(d.span)}</span><span><b>Pauses :</b> ${fmtDur(d.pause)}</span><span><b>Temps roulant net :</b> ${fmtDur(d.net)}</span>`;
+  };
+
+  function resetServiceForm() {
+    document.getElementById('serviceForm').reset();
+    document.getElementById('serviceId').value = '';
+    document.getElementById('srvStart').value = '06:00';
+    document.getElementById('srvEnd').value = '21:00';
+    document.getElementById('srvColor').value = '#2764e7';
+    document.getElementById('srvBreaksList').innerHTML = '';
+    document.getElementById('serviceFormTitle').textContent = 'Créer un service journalier préprogrammé';
+    document.getElementById('cancelServiceEdit').classList.add('hidden');
+    renderSwatches();
+    updateServiceSummary();
+  }
+
+  on('serviceForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
+    const id = document.getElementById('serviceId').value || 's_' + Date.now();
+    const srv = {
+      id,
+      sector: document.getElementById('srvSector').value.trim(),
+      name: document.getElementById('srvName').value.trim(),
+      route: document.getElementById('srvRoute').value.trim(),
+      start: document.getElementById('srvStart').value,
+      end: document.getElementById('srvEnd').value,
+      color: document.getElementById('srvColor').value,
+      breaks: readBreaks('srvBreaksList')
+    };
+    const idx = data.services.findIndex(x => x.id === id);
+    if (idx >= 0) data.services[idx] = srv; else data.services.push(srv);
+    resetServiceForm();
+    save();
+    toast('Service préprogrammé enregistré.', 'success');
+  });
+
+  window.editService = function (id) {
+    if (!canEdit()) return;
+    const s = data.services.find(x => x.id === id);
+    if (!s) return;
+    showTab('services');
+    document.getElementById('serviceId').value = s.id;
+    document.getElementById('srvSector').value = s.sector;
+    document.getElementById('srvName').value = s.name;
+    document.getElementById('srvRoute').value = s.route || '';
+    document.getElementById('srvStart').value = s.start;
+    document.getElementById('srvEnd').value = s.end;
+    document.getElementById('srvColor').value = s.color || '#2764e7';
+    document.getElementById('srvBreaksList').innerHTML = '';
+    (s.breaks || []).forEach(b => addBreakRow('srvBreaksList', b));
+    document.getElementById('serviceFormTitle').textContent = 'Modifier le service préprogrammé';
+    document.getElementById('cancelServiceEdit').classList.remove('hidden');
+    renderSwatches();
+    updateServiceSummary();
+  };
+
+  window.deleteService = function (id) {
+    if (!canEdit()) return;
+    data.services = data.services.filter(x => x.id !== id);
+    save();
+    toast('Service supprimé.');
+  };
+
+  function renderServices() {
+    document.getElementById('servicesTable').innerHTML = data.services.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire</th><th>Amplitude / Net</th><th>Pauses</th><th>Actions</th></tr></thead><tbody>${
+          data.services.map(s => {
+            const d = computeDurations(s.start, s.end, s.breaks);
+            const brk = (s.breaks || []).map(b => `${b.start}–${b.end}`).join(', ') || 'Aucune';
+            return `<tr>
+              <td><span class="pill" style="background:${esc(s.color)}22;color:${esc(s.color)}">${esc(s.sector)}</span></td>
+              <td><b>${esc(s.name)}</b></td>
+              <td>${esc(s.route || '—')}</td>
+              <td>${esc(s.start)}–${esc(s.end)} <span class="subtle">(Net ${fmtDur(d.net)})</span></td>
+              <td class="subtle">${esc(brk)}</td>
+              <td><div class="actions"><button type="button" class="secondary sm" onclick="editService('${s.id}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteService('${s.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div></td>
+            </tr>`;
+          }).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucun service préprogrammé.</div>';
+  }
+
+  // Planning matriciel
+  function startOfWeek(d) {
+    const c = new Date(d);
+    c.setHours(12, 0, 0, 0);
+    c.setDate(c.getDate() - ((c.getDay() + 6) % 7));
+    return c;
+  }
+  window.shiftWeek = n => { weekAnchor.setDate(weekAnchor.getDate() + n); renderPlanning(); };
+  window.goToday = () => { weekAnchor = new Date(todayISO() + 'T12:00:00'); renderPlanning(); };
+
+  function renderPalette() {
+    const sectors = [...new Set(data.services.map(s => s.sector).filter(Boolean))];
+    const sel = document.getElementById('paletteSectorFilter');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Tous les secteurs</option>' + sectors.map(sec => `<option value="${esc(sec)}">${esc(sec)}</option>`).join('');
+    if (sectors.includes(prev)) sel.value = prev;
+
+    const list = data.services.filter(s => !sel.value || s.sector === sel.value);
+    document.getElementById('paletteList').innerHTML = list.length
+      ? list.map(s => {
+          const d = computeDurations(s.start, s.end, s.breaks);
+          return `<div class="palette-item" style="border-left-color:${esc(s.color)}" draggable="${canEdit()}" ondragstart="onDragStart(event,'service','${s.id}')">
+            <b>${esc(s.name)}</b>
+            <div class="subtle">${esc(s.sector)} · ${esc(s.start)}–${esc(s.end)} (Net ${fmtDur(d.net)})</div>
+            <div class="subtle">${esc(s.route || '')}</div>
+          </div>`;
+        }).join('')
+      : '<div class="empty">Aucun service.</div>';
+  }
+
+  window.onDragStart = (e, kind, id) => {
+    if (!canEdit()) return e.preventDefault();
+    e.dataTransfer.setData('text/plain', JSON.stringify({ kind, id }));
+  };
+
+  window.onCellDragOver = e => {
+    if (!canEdit()) return;
+    e.preventDefault();
+    e.currentTarget.classList.add('drag-over');
+  };
+  window.onCellDragLeave = e => e.currentTarget.classList.remove('drag-over');
+
+  window.onCellDrop = (e, vehicleId, date) => {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
+    let payload;
+    try { payload = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (err) { return; }
+    if (!payload) return;
+
+    const blocked = data.maintenances.some(m => m.vehicleId === vehicleId && date >= m.start && date <= m.end);
+    if (blocked) {
+      toast('Véhicule en maintenance/indisponible sur cette date.', 'error');
+      return;
+    }
+
+    if (payload.kind === 'service') {
+      const s = data.services.find(x => x.id === payload.id);
+      if (!s) return;
+      data.trips.push({
+        id: 't_' + Date.now(),
+        vehicleId,
+        date,
+        name: s.name,
+        route: s.route || '',
+        start: s.start,
+        end: s.end,
+        color: s.color || '#2764e7',
+        status: 'Prévu',
+        breaks: (s.breaks || []).map(b => ({ ...b }))
+      });
+      save();
+      toast('Service affecté au planning.', 'success');
+    } else if (payload.kind === 'trip') {
+      const t = data.trips.find(x => x.id === payload.id);
+      if (!t) return;
+      t.vehicleId = vehicleId;
+      t.date = date;
+      save();
+      toast('Mission déplacée.', 'success');
+    }
+  };
+
+  function renderPlanning() {
+    renderPalette();
+    const depots = [...new Set(data.vehicles.map(v => v.depot).filter(Boolean))];
+    const depotSel = document.getElementById('depotFilter');
+    const prevDepot = depotSel.value;
+    depotSel.innerHTML = '<option value="">Tous les dépôts</option>' + depots.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    if (depots.includes(prevDepot)) depotSel.value = prevDepot;
+
+    const start = startOfWeek(weekAnchor);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(d.getDate() + i);
+      days.push({
+        iso: d.toISOString().slice(0, 10),
+        label: `${['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'][i]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+      });
+    }
+    document.getElementById('weekLabel').textContent = `Semaine du ${formatDateFR(days[0].iso)} au ${formatDateFR(days[6].iso)}`;
+
+    const vehs = data.vehicles.filter(v => !depotSel.value || v.depot === depotSel.value);
+    if (!vehs.length) {
+      document.getElementById('planningMatrix').innerHTML = '<div class="empty">Aucun véhicule pour ce dépôt.</div>';
+      return;
+    }
+
+    const rows = vehs.map(v => {
+      const cells = days.map(day => {
+        const maints = data.maintenances.filter(m => m.vehicleId === v.id && day.iso >= m.start && day.iso <= m.end);
+        const trips = data.trips.filter(t => t.vehicleId === v.id && t.date === day.iso && t.status !== 'Annulé').sort((a, b) => a.start.localeCompare(b.start));
+        const banners = maints.map(m => `<div class="maint-banner ${m.type === 'Indisponible' ? 'indispo' : ''}">${esc(m.type)} : ${esc(m.label)}</div>`).join('');
+        const cards = trips.map(t => {
+          const brkTxt = (t.breaks && t.breaks.length) ? `<div class="mission-breaks">⏸ ${t.breaks.map(b => `${b.start}–${b.end}`).join(' · ')}</div>` : '';
+          return `<div class="mission-card" style="background:${esc(t.color || '#2764e7')}" draggable="${canEdit()}" ondragstart="onDragStart(event,'trip','${t.id}')" onclick="openTripModal('${t.id}')">
+            <b>${esc(t.start)}–${esc(t.end)} · ${esc(t.name)}</b>
+            <div>${esc(t.route || '')}</div>
+            ${brkTxt}
+          </div>`;
+        }).join('');
+        return `<td class="drop-cell" ondragover="onCellDragOver(event)" ondragleave="onCellDragLeave(event)" ondrop="onCellDrop(event,'${v.id}','${day.iso}')">${banners}${cards}</td>`;
+      }).join('');
+      return `<tr><td class="veh-col"><b>${esc(v.fleet)}</b><div class="subtle">${esc(v.brand || '')} ${esc(v.model || '')}</div><div class="subtle">${esc(v.depot)}</div></td>${cells}</tr>`;
+    }).join('');
+
+    document.getElementById('planningMatrix').innerHTML = `<table class="matrix"><thead><tr><th class="veh-col">Véhicule</th>${days.map(d => `<th>${d.label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // Modale mission
+  window.openTripModal = function (id) {
+    const t = data.trips.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('editTripId').value = t.id;
+    document.getElementById('editTripName').value = t.name;
+    document.getElementById('editTripRoute').value = t.route || '';
+    document.getElementById('editTripStart').value = t.start;
+    document.getElementById('editTripEnd').value = t.end;
+    document.getElementById('editTripColor').value = t.color || '#2764e7';
+    document.getElementById('editTripStatus').value = t.status || 'Prévu';
+    document.getElementById('editBreaksList').innerHTML = '';
+    (t.breaks || []).forEach(b => addBreakRow('editBreaksList', b));
+    document.getElementById('tripModal').classList.remove('hidden');
+  };
+  window.closeTripModal = () => document.getElementById('tripModal').classList.add('hidden');
+
+  on('tripEditForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return;
+    const id = document.getElementById('editTripId').value;
+    const t = data.trips.find(x => x.id === id);
+    if (!t) return;
+    t.name = document.getElementById('editTripName').value.trim();
+    t.route = document.getElementById('editTripRoute').value.trim();
+    t.start = document.getElementById('editTripStart').value;
+    t.end = document.getElementById('editTripEnd').value;
+    t.color = document.getElementById('editTripColor').value;
+    t.status = document.getElementById('editTripStatus').value;
+    t.breaks = readBreaks('editBreaksList');
+    closeTripModal();
+    save();
+    toast('Mission mise à jour.', 'success');
+  });
+
+  window.deleteCurrentTrip = function () {
+    if (!canEdit()) return;
+    const id = document.getElementById('editTripId').value;
+    data.trips = data.trips.filter(x => x.id !== id);
+    closeTripModal();
+    save();
+    toast('Mission supprimée.');
+  };
+
+  // Parc & maintenance
+  function resetVehicleForm() {
+    document.getElementById('vehicleForm').reset();
+    document.getElementById('vehicleId').value = '';
+    document.getElementById('vehicleFormTitle').textContent = 'Ajouter un véhicule';
+    document.getElementById('cancelVehicleEdit').classList.add('hidden');
+  }
+
+  on('vehicleForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return;
+    const id = document.getElementById('vehicleId').value || 'v_' + Date.now();
+    const v = {
+      id,
+      fleet: document.getElementById('vFleet').value.trim(),
+      brand: document.getElementById('vBrand').value.trim(),
+      model: document.getElementById('vModel').value.trim(),
+      depot: document.getElementById('vDepot').value.trim(),
+      status: document.getElementById('vStatus').value,
+      notes: document.getElementById('vNotes').value.trim()
+    };
+    const idx = data.vehicles.findIndex(x => x.id === id);
+    if (idx >= 0) data.vehicles[idx] = v; else data.vehicles.push(v);
+    resetVehicleForm();
+    save();
+    toast('Véhicule enregistré.', 'success');
+  });
+
+  window.editVehicle = function (id) {
+    if (!canEdit()) return;
+    const v = data.vehicles.find(x => x.id === id);
+    if (!v) return;
+    showTab('vehicles');
+    document.getElementById('vehicleId').value = v.id;
+    document.getElementById('vFleet').value = v.fleet;
+    document.getElementById('vBrand').value = v.brand || '';
+    document.getElementById('vModel').value = v.model || '';
+    document.getElementById('vDepot').value = v.depot || '';
+    document.getElementById('vStatus').value = v.status || 'Disponible';
+    document.getElementById('vNotes').value = v.notes || '';
+    document.getElementById('vehicleFormTitle').textContent = 'Modifier le véhicule';
+    document.getElementById('cancelVehicleEdit').classList.remove('hidden');
+  };
+
+  window.deleteVehicle = function (id) {
+    if (!canEdit()) return;
+    data.vehicles = data.vehicles.filter(x => x.id !== id);
+    save();
+    toast('Véhicule supprimé.');
+  };
+
+  on('maintForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return;
+    const start = document.getElementById('mStart').value;
+    const end = document.getElementById('mEnd').value;
+    if (end < start) return toast('La date de fin doit être >= date de début.', 'error');
+    data.maintenances.push({
+      id: 'm_' + Date.now(),
+      vehicleId: document.getElementById('mVehicle').value,
+      type: document.getElementById('mType').value,
+      label: document.getElementById('mLabel').value.trim(),
+      start,
+      end
+    });
+    document.getElementById('mLabel').value = '';
+    save();
+    toast('Période enregistrée.', 'success');
+  });
+
+  window.deleteMaint = function (id) {
+    if (!canEdit()) return;
+    data.maintenances = data.maintenances.filter(x => x.id !== id);
+    save();
+    toast('Période supprimée.');
+  };
+
+  function renderVehicles() {
+    const q = (document.getElementById('vehicleSearch').value || '').toLowerCase();
+    const vs = data.vehicles.filter(v => JSON.stringify(v).toLowerCase().includes(q));
+    document.getElementById('vehicleTable').innerHTML = vs.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Parc</th><th>Modèle</th><th>Dépôt</th><th>État</th><th>Actions</th></tr></thead><tbody>${
+          vs.map(v => {
+            const cl = v.status === 'Disponible' ? 'dispo' : v.status === 'En service' ? 'service' : v.status === 'Maintenance' ? 'maintenance' : 'indispo';
+            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${cl}">${esc(v.status)}</span></td><td><div class="actions"><button type="button" class="secondary sm" onclick="editVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div></td></tr>`;
+          }).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucun véhicule.</div>';
+
+    const mSel = document.getElementById('mVehicle');
+    const prev = mSel.value;
+    mSel.innerHTML = data.vehicles.map(v => `<option value="${v.id}">${esc(v.fleet)} — ${esc(v.depot)}</option>`).join('');
+    if (data.vehicles.some(v => v.id === prev)) mSel.value = prev;
+
+    document.getElementById('maintTable').innerHTML = data.maintenances.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Véhicule</th><th>Type</th><th>Motif</th><th>Période</th><th>Action</th></tr></thead><tbody>${
+          data.maintenances.map(m => {
+            const v = data.vehicles.find(x => x.id === m.vehicleId);
+            return `<tr><td><b>${esc(v ? v.fleet : '—')}</b></td><td><span class="pill ${m.type === 'Indisponible' ? 'indispo' : 'maintenance'}">${esc(m.type)}</span></td><td>${esc(m.label)}</td><td>${formatDateFR(m.start)} → ${formatDateFR(m.end)}</td><td><button type="button" class="danger sm" onclick="deleteMaint('${m.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></td></tr>`;
+          }).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucune période de maintenance.</div>';
+  }
+
+  // Paramètres & comptes
+  window.togglePass = id => {
+    if (!isAdmin()) return;
+    if (revealedPasswords.has(id)) revealedPasswords.delete(id); else revealedPasswords.add(id);
+    renderSettings();
+  };
+
+  window.openUserModal = id => {
+    if (!isAdmin()) return;
+    const u = data.users.find(x => x.id === id);
+    if (!u) return;
+    document.getElementById('editUserId').value = u.id;
+    document.getElementById('editUsername').value = u.username;
+    document.getElementById('editUserPassword').value = u.password;
+    document.getElementById('editUserRole').value = u.role;
+    document.getElementById('userModal').classList.remove('hidden');
+  };
+  window.closeUserModal = () => document.getElementById('userModal').classList.add('hidden');
+
+  on('userEditForm', 'submit', e => {
+    e.preventDefault();
+    if (!isAdmin()) return;
+    const id = document.getElementById('editUserId').value;
+    const username = document.getElementById('editUsername').value.trim();
+    const password = document.getElementById('editUserPassword').value;
+    const role = document.getElementById('editUserRole').value;
+    if (data.users.some(u => u.id !== id && u.username.toLowerCase() === username.toLowerCase())) {
+      return toast('Identifiant déjà utilisé.', 'error');
+    }
+    const u = data.users.find(x => x.id === id);
+    if (!u) return;
+    u.username = username;
+    u.password = password;
+    u.role = role;
+    if (sessionUser && sessionUser.id === id) {
+      sessionUser = { id: u.id, username: u.username, role: u.role };
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser)); } catch (err) {}
+    }
+    closeUserModal();
+    save();
+    toast('Profil mis à jour.', 'success');
+  });
+
+  on('settingsForm', 'submit', e => {
+    e.preventDefault();
+    if (!isAdmin()) return;
+    data.settings.networkName = document.getElementById('setNetworkName').value.trim() || 'BleuPlan — Groupe Bleu';
+    data.settings.welcomeTitle = document.getElementById('setWelcomeTitle').value.trim() || "Bienvenue sur le réseau d'exploitation du Groupe Bleu";
+    applyBranding();
+    save();
+    toast('Réglages enregistrés.', 'success');
+  });
+
+  on('userForm', 'submit', e => {
+    e.preventDefault();
+    if (!isAdmin()) return;
+    const username = document.getElementById('newUsername').value.trim();
+    const password = document.getElementById('newPassword').value;
+    const role = document.getElementById('newUserRole').value;
+    if (data.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+      return toast('Cet identifiant existe déjà.', 'error');
+    }
+    data.users.push({ id: 'u_' + Date.now(), username, password, role });
+    document.getElementById('userForm').reset();
+    save();
+    toast('Compte créé.', 'success');
+  });
+
+  window.deleteUser = id => {
+    if (!isAdmin()) return;
+    if (sessionUser && sessionUser.id === id) return toast('Impossible de supprimer votre propre compte actif.', 'error');
+    const target = data.users.find(u => u.id === id);
+    const adminCount = data.users.filter(u => u.role === 'Administrateur').length;
+    if (target && target.role === 'Administrateur' && adminCount <= 1) {
+      return toast('Impossible de supprimer le dernier administrateur.', 'error');
+    }
+    data.users = data.users.filter(u => u.id !== id);
+    save();
+    toast('Compte supprimé.');
+  };
+
+  function renderSettings() {
+    document.getElementById('setNetworkName').value = data.settings.networkName || '';
+    document.getElementById('setWelcomeTitle').value = data.settings.welcomeTitle || '';
+    document.getElementById('usersTable').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Identifiant</th><th>Mot de passe</th><th>Rôle</th><th>Actions</th></tr></thead><tbody>${
+      data.users.map(u => {
+        const shown = revealedPasswords.has(u.id);
+        return `<tr>
+          <td><b>${esc(u.username)}</b></td>
+          <td><code>${esc(shown ? u.password : '••••••••••')}</code> <button type="button" class="secondary sm" onclick="togglePass('${u.id}')">${shown ? 'Masquer' : 'Voir'}</button></td>
+          <td><span class="pill service">${esc(u.role)}</span></td>
+          <td><div class="actions"><button type="button" class="secondary sm" onclick="openUserModal('${u.id}')">Modifier</button><button type="button" class="danger sm" onclick="deleteUser('${u.id}')">Supprimer</button></div></td>
+        </tr>`;
+      }).join('')
+    }</tbody></table></div>`;
+  }
+
+  // Export / Import JSON
+  window.exportData = function () {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bleuplan-groupe-bleu-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Sauvegarde JSON exportée.', 'success');
+  };
+
+  on('importFile', 'change', async e => {
+    if (!canEdit()) return toast('Mode Lecteur : import interdit.', 'error');
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      if (!Array.isArray(parsed.vehicles) || !Array.isArray(parsed.trips)) throw new Error('Format invalide');
+      data = {
+        settings: parsed.settings || data.settings,
+        users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : data.users,
+        vehicles: parsed.vehicles,
+        services: Array.isArray(parsed.services) ? parsed.services : [],
+        maintenances: Array.isArray(parsed.maintenances) ? parsed.maintenances : [],
+        trips: parsed.trips
+      };
+      save();
+      toast('Sauvegarde importée.', 'success');
+    } catch (err) {
+      toast('Fichier JSON incompatible.', 'error');
+    }
+    e.target.value = '';
+  });
+
+  function renderAll() {
+    renderDashboard();
+    renderPlanning();
+    renderServices();
+    renderVehicles();
+    renderSettings();
+    applyPermissions();
+  }
+
+  // Démarrage
+  renderSwatches();
+  applyBranding();
+  document.getElementById('mStart').value = todayISO();
+  document.getElementById('mEnd').value = todayISO();
+  updateServiceSummary();
+  if (sessionUser && sessionUser.username) {
+    showApp();
+  }
+})();
+</script>
+</body>
+</html>
