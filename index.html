@@ -511,7 +511,7 @@
         <div class="panelhead">
           <h2>Planning matriciel par dépôt</h2>
           <div class="actions">
-            <select id="depotFilter" style="width:auto;min-width:190px" onchange="renderPlanning()"></select>
+            <select id="depotFilter" style="width:auto;min-width:190px"></select>
             <button type="button" class="secondary" onclick="shiftWeek(-7)">← Semaine préc.</button>
             <button type="button" class="secondary" onclick="goToday()">Aujourd’hui</button>
             <button type="button" class="secondary" onclick="shiftWeek(7)">Semaine suiv. →</button>
@@ -619,10 +619,10 @@
         <div class="panelhead">
           <h2>Parc véhicules</h2>
           <div class="actions">
-            <select id="vehicleDepotFilter" style="width:auto;min-width:190px" onchange="renderVehicles()">
+            <select id="vehicleDepotFilter" style="width:auto;min-width:190px">
               <option value="">Tous les dépôts</option>
             </select>
-            <input class="search" id="vehicleSearch" placeholder="Rechercher…" oninput="renderVehicles()">
+            <input class="search" id="vehicleSearch" placeholder="Rechercher…">
           </div>
         </div>
         <div id="vehicleTable"></div>
@@ -1468,6 +1468,9 @@
   }
 
   // Démarrage
+  on('depotFilter', 'change', renderPlanning);
+  on('vehicleDepotFilter', 'change', renderVehicles);
+  on('vehicleSearch', 'input', renderVehicles);
   renderSwatches();
   applyBranding();
   document.getElementById('mStart').value = todayISO();
