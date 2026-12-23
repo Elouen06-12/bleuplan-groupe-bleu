@@ -518,6 +518,23 @@
           </div>
         </div>
         <p id="weekLabel" class="subtle" style="margin-top:0"></p>
+        <div class="panel" style="background:#f8fafc">
+          <div class="panelhead">
+            <h3 style="margin:0">Ajouter une mission ponctuelle</h3>
+          </div>
+          <p class="subtle" style="margin-top:0">Cette mission sera ajoutée uniquement à la date choisie, sans créer de service récurrent.</p>
+          <form id="oneOffTripForm">
+            <div class="formgrid">
+              <div class="field"><label for="oneOffDate">Date *</label><input id="oneOffDate" type="date" required></div>
+              <div class="field"><label for="oneOffVehicle">Véhicule *</label><select id="oneOffVehicle" required></select></div>
+              <div class="field"><label for="oneOffName">Service / mission *</label><input id="oneOffName" required placeholder="Ex. Renfort marché"></div>
+              <div class="field"><label for="oneOffRoute">Itinéraire / destination</label><input id="oneOffRoute" placeholder="Ex. Gare ↔ Centre"></div>
+              <div class="field"><label for="oneOffStart">Heure début *</label><input id="oneOffStart" type="time" required value="08:00"></div>
+              <div class="field"><label for="oneOffEnd">Heure fin *</label><input id="oneOffEnd" type="time" required value="12:00"></div>
+            </div>
+            <div class="actions" style="margin-top:12px"><button type="submit" class="primary">Ajouter à cette date</button></div>
+          </form>
+        </div>
         <div class="planning-layout">
           <div class="palette">
             <h3>Services préprogrammés</h3>
@@ -599,7 +616,15 @@
       </div>
 
       <div class="panel">
-        <div class="panelhead"><h2>Parc véhicules</h2><input class="search" id="vehicleSearch" placeholder="Rechercher…" oninput="renderVehicles()"></div>
+        <div class="panelhead">
+          <h2>Parc véhicules</h2>
+          <div class="actions">
+            <select id="vehicleDepotFilter" style="width:auto;min-width:190px" onchange="renderVehicles()">
+              <option value="">Tous les dépôts</option>
+            </select>
+            <input class="search" id="vehicleSearch" placeholder="Rechercher…" oninput="renderVehicles()">
+          </div>
+        </div>
         <div id="vehicleTable"></div>
       </div>
 
@@ -1223,6 +1248,43 @@
     toast('Mission mise à jour.', 'success');
   });
 
+  on('oneOffTripForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
+    const date = document.getElementById('oneOffDate').value;
+    const vehicleId = document.getElementById('oneOffVehicle').value;
+    const start = document.getElementById('oneOffStart').value;
+    const end = document.getElementById('oneOffEnd').value;
+    if (!date || !vehicleId || !start || !end || end <= start) {
+      return toast('Vérifiez la date, le véhicule et les horaires de la mission.', 'error');
+    }
+    const blocked = data.maintenances.some(m => m.vehicleId === vehicleId && date >= m.start && date <= m.end);
+    if (blocked) return toast('Véhicule en maintenance/indisponible à cette date.', 'error');
+
+    data.trips.push({
+      id: 't_' + Date.now(),
+      vehicleId,
+      date,
+      name: document.getElementById('oneOffName').value.trim(),
+      route: document.getElementById('oneOffRoute').value.trim(),
+      start,
+      end,
+      color: '#2764e7',
+      status: 'Prévu',
+      breaks: []
+    });
+    weekAnchor = new Date(date + 'T12:00:00');
+    const form = document.getElementById('oneOffTripForm');
+    const vehicle = document.getElementById('oneOffVehicle').value;
+    form.reset();
+    document.getElementById('oneOffDate').value = date;
+    document.getElementById('oneOffVehicle').value = vehicle;
+    document.getElementById('oneOffStart').value = '08:00';
+    document.getElementById('oneOffEnd').value = '12:00';
+    save();
+    toast('Mission ponctuelle ajoutée à cette date.', 'success');
+  });
+
   window.deleteCurrentTrip = function () {
     if (!canEdit()) return;
     const id = document.getElementById('editTripId').value;
@@ -1311,7 +1373,15 @@
 
   function renderVehicles() {
     const q = (document.getElementById('vehicleSearch').value || '').toLowerCase();
-    const vs = data.vehicles.filter(v => JSON.stringify(v).toLowerCase().includes(q));
+    const depotFilter = document.getElementById('vehicleDepotFilter');
+    const previousDepot = depotFilter.value;
+    const depots = [...new Set(data.vehicles.map(v => v.depot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    depotFilter.innerHTML = '<option value="">Tous les dépôts</option>' + depots.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    if (depots.includes(previousDepot)) depotFilter.value = previousDepot;
+    const vs = data.vehicles.filter(v =>
+      (!depotFilter.value || v.depot === depotFilter.value) &&
+      JSON.stringify(v).toLowerCase().includes(q)
+    );
     document.getElementById('vehicleTable').innerHTML = vs.length
       ? `<div class="tablewrap"><table><thead><tr><th>Parc</th><th>Modèle</th><th>Dépôt</th><th>État</th><th>Actions</th></tr></thead><tbody>${
           vs.map(v => {
@@ -1325,6 +1395,10 @@
     const prev = mSel.value;
     mSel.innerHTML = data.vehicles.map(v => `<option value="${v.id}">${esc(v.fleet)} — ${esc(v.depot)}</option>`).join('');
     if (data.vehicles.some(v => v.id === prev)) mSel.value = prev;
+    const oneOffVehicle = document.getElementById('oneOffVehicle');
+    const previousOneOffVehicle = oneOffVehicle.value;
+    oneOffVehicle.innerHTML = data.vehicles.map(v => `<option value="${v.id}">${esc(v.fleet)} — ${esc(v.depot)}</option>`).join('');
+    if (data.vehicles.some(v => v.id === previousOneOffVehicle)) oneOffVehicle.value = previousOneOffVehicle;
 
     document.getElementById('maintTable').innerHTML = data.maintenances.length
       ? `<div class="tablewrap"><table><thead><tr><th>Véhicule</th><th>Type</th><th>Motif</th><th>Période</th><th>Action</th></tr></thead><tbody>${
@@ -1398,6 +1472,7 @@
   applyBranding();
   document.getElementById('mStart').value = todayISO();
   document.getElementById('mEnd').value = todayISO();
+  document.getElementById('oneOffDate').value = todayISO();
   updateServiceSummary();
   supabase.auth.getSession().then(async ({ data: { session }, error }) => {
     if (error) {
