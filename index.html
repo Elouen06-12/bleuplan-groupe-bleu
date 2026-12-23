@@ -511,7 +511,8 @@
         <div class="panelhead">
           <h2>Planning matriciel par dépôt</h2>
           <div class="actions">
-            <select id="depotFilter" style="width:auto;min-width:190px"></select>
+            <select id="depotFilter" style="width:auto;min-width:190px" aria-label="Filtrer le planning par dépôt"></select>
+            <select id="planningVehicleFilter" style="width:auto;min-width:190px" aria-label="Filtrer le planning par véhicule"></select>
             <button type="button" class="secondary sm" id="toggleOneOffTrip" aria-expanded="false" aria-controls="oneOffTripPanel" title="Ajouter une mission ponctuelle">+</button>
             <button type="button" class="secondary" onclick="shiftWeek(-7)">← Semaine préc.</button>
             <button type="button" class="secondary" onclick="goToday()">Aujourd’hui</button>
@@ -1194,6 +1195,12 @@
     const prevDepot = depotSel.value;
     depotSel.innerHTML = '<option value="">Tous les dépôts</option>' + depots.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
     if (depots.includes(prevDepot)) depotSel.value = prevDepot;
+    const vehicleSel = document.getElementById('planningVehicleFilter');
+    const prevVehicle = vehicleSel.value;
+    const depotVehicles = data.vehicles.filter(v => !depotSel.value || v.depot === depotSel.value);
+    vehicleSel.innerHTML = '<option value="">Tous les véhicules</option>' + depotVehicles
+      .map(v => `<option value="${esc(v.id)}">${esc(v.fleet)} — ${esc(v.depot)}</option>`).join('');
+    if (depotVehicles.some(v => v.id === prevVehicle)) vehicleSel.value = prevVehicle;
 
     const start = startOfWeek(weekAnchor);
     const days = [];
@@ -1207,9 +1214,9 @@
     }
     document.getElementById('weekLabel').textContent = `Semaine du ${formatDateFR(days[0].iso)} au ${formatDateFR(days[6].iso)}`;
 
-    const vehs = data.vehicles.filter(v => !depotSel.value || v.depot === depotSel.value);
+    const vehs = depotVehicles.filter(v => !vehicleSel.value || v.id === vehicleSel.value);
     if (!vehs.length) {
-      document.getElementById('planningMatrix').innerHTML = '<div class="empty">Aucun véhicule pour ce dépôt.</div>';
+      document.getElementById('planningMatrix').innerHTML = '<div class="empty">Aucun véhicule ne correspond aux filtres sélectionnés.</div>';
       return;
     }
 
@@ -1490,6 +1497,7 @@
 
   // Démarrage
   on('depotFilter', 'change', renderPlanning);
+  on('planningVehicleFilter', 'change', renderPlanning);
   on('vehicleDepotFilter', 'change', renderVehicles);
   on('vehicleSearch', 'input', renderVehicles);
   on('servicesSearch', 'input', renderServices);
