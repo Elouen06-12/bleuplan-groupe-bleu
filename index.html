@@ -512,13 +512,14 @@
           <h2>Planning matriciel par dépôt</h2>
           <div class="actions">
             <select id="depotFilter" style="width:auto;min-width:190px"></select>
+            <button type="button" class="secondary sm" id="toggleOneOffTrip" aria-expanded="false" aria-controls="oneOffTripPanel" title="Ajouter une mission ponctuelle">+</button>
             <button type="button" class="secondary" onclick="shiftWeek(-7)">← Semaine préc.</button>
             <button type="button" class="secondary" onclick="goToday()">Aujourd’hui</button>
             <button type="button" class="secondary" onclick="shiftWeek(7)">Semaine suiv. →</button>
           </div>
         </div>
         <p id="weekLabel" class="subtle" style="margin-top:0"></p>
-        <div class="panel" style="background:#f8fafc">
+        <div id="oneOffTripPanel" class="panel hidden" style="background:#f8fafc">
           <div class="panelhead">
             <h3 style="margin:0">Ajouter une mission ponctuelle</h3>
           </div>
@@ -1471,6 +1472,15 @@
   on('depotFilter', 'change', renderPlanning);
   on('vehicleDepotFilter', 'change', renderVehicles);
   on('vehicleSearch', 'input', renderVehicles);
+  on('toggleOneOffTrip', 'click', () => {
+    const panel = document.getElementById('oneOffTripPanel');
+    const button = document.getElementById('toggleOneOffTrip');
+    const expanded = panel.classList.toggle('hidden') === false;
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? '−' : '+';
+    button.title = expanded ? 'Masquer le formulaire' : 'Ajouter une mission ponctuelle';
+    if (expanded) document.getElementById('oneOffDate').focus();
+  });
   renderSwatches();
   applyBranding();
   document.getElementById('mStart').value = todayISO();
