@@ -590,7 +590,10 @@
       </div>
 
       <div class="panel">
-        <div class="panelhead"><h2>Bibliothèque des services</h2></div>
+        <div class="panelhead">
+          <h2>Bibliothèque des services</h2>
+          <input class="search" id="servicesSearch" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service">
+        </div>
         <div id="servicesTable"></div>
       </div>
     </section>
@@ -1066,9 +1069,15 @@
   };
 
   function renderServices() {
-    document.getElementById('servicesTable').innerHTML = data.services.length
+    const query = (document.getElementById('servicesSearch').value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const services = data.services.filter(s =>
+      [s.sector, s.name, s.route].some(value =>
+        String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)
+      )
+    );
+    document.getElementById('servicesTable').innerHTML = services.length
       ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire</th><th>Amplitude / Net</th><th>Pauses</th><th>Actions</th></tr></thead><tbody>${
-          data.services.map(s => {
+          services.map(s => {
             const d = computeDurations(s.start, s.end, s.breaks);
             const brk = (s.breaks || []).map(b => `${b.start}–${b.end}`).join(', ') || 'Aucune';
             return `<tr>
@@ -1081,7 +1090,7 @@
             </tr>`;
           }).join('')
         }</tbody></table></div>`
-      : '<div class="empty">Aucun service préprogrammé.</div>';
+      : `<div class="empty">${data.services.length ? 'Aucun service ne correspond à la recherche.' : 'Aucun service préprogrammé.'}</div>`;
   }
 
   // Planning matriciel
@@ -1472,6 +1481,7 @@
   on('depotFilter', 'change', renderPlanning);
   on('vehicleDepotFilter', 'change', renderVehicles);
   on('vehicleSearch', 'input', renderVehicles);
+  on('servicesSearch', 'input', renderServices);
   on('toggleOneOffTrip', 'click', () => {
     const panel = document.getElementById('oneOffTripPanel');
     const button = document.getElementById('toggleOneOffTrip');
