@@ -592,7 +592,12 @@
       <div class="panel">
         <div class="panelhead">
           <h2>Bibliothèque des services</h2>
-          <input class="search" id="servicesSearch" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service">
+          <div class="actions">
+            <select id="servicesSectorFilter" style="width:auto;min-width:170px" aria-label="Filtrer les services par secteur">
+              <option value="">Tous les secteurs</option>
+            </select>
+            <input class="search" id="servicesSearch" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service">
+          </div>
         </div>
         <div id="servicesTable"></div>
       </div>
@@ -1070,7 +1075,13 @@
 
   function renderServices() {
     const query = (document.getElementById('servicesSearch').value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const sectorFilter = document.getElementById('servicesSectorFilter');
+    const previousSector = sectorFilter.value;
+    const sectors = [...new Set(data.services.map(s => s.sector).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    sectorFilter.innerHTML = '<option value="">Tous les secteurs</option>' + sectors.map(sector => `<option value="${esc(sector)}">${esc(sector)}</option>`).join('');
+    if (sectors.includes(previousSector)) sectorFilter.value = previousSector;
     const services = data.services.filter(s =>
+      (!sectorFilter.value || s.sector === sectorFilter.value) &&
       [s.sector, s.name, s.route].some(value =>
         String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)
       )
@@ -1482,6 +1493,7 @@
   on('vehicleDepotFilter', 'change', renderVehicles);
   on('vehicleSearch', 'input', renderVehicles);
   on('servicesSearch', 'input', renderServices);
+  on('servicesSectorFilter', 'change', renderServices);
   on('toggleOneOffTrip', 'click', () => {
     const panel = document.getElementById('oneOffTripPanel');
     const button = document.getElementById('toggleOneOffTrip');
