@@ -798,12 +798,13 @@
           <div class="panelhead"><h2 id="transportResourceHeading">Ajouter un véhicule / appareil</h2><button type="button" class="secondary hidden" id="cancelTransportResourceEdit">Annuler</button></div>
           <form id="transportResourceForm">
             <input id="transportResourceId" type="hidden">
+            <p class="subtle" style="margin-top:0">Le nom est obligatoire. Le dépôt / la base et les observations sont facultatifs.</p>
             <div class="formgrid">
               <div class="field"><label for="transportResourceName">Nom / numéro *</label><input id="transportResourceName" required placeholder="Ex. TRAIN-01"></div>
               <div class="field"><label for="transportResourceDepot">Dépôt / base (facultatif)</label><input id="transportResourceDepot" placeholder="Ex. Dépôt Nord, port ou aéroport"></div>
               <div class="field"><label for="transportResourceNotes">Observations</label><input id="transportResourceNotes" placeholder="Remarques…"></div>
             </div>
-            <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer</button></div>
+            <div class="actions" style="margin-top:14px"><button id="transportResourceSaveBtn" type="submit" class="primary">Enregistrer</button></div>
           </form>
         </div>
         <div class="panel"><div class="panelhead"><h2 id="transportResourcesTitle">Véhicules / appareils</h2></div><div id="transportResourcesTable"></div></div>
@@ -814,12 +815,13 @@
           <div class="panelhead"><h2 id="transportServiceHeading">Créer un service préprogrammé</h2><button type="button" class="secondary hidden" id="cancelTransportServiceEdit">Annuler</button></div>
           <form id="transportServiceForm">
             <input id="transportServiceId" type="hidden">
+            <p class="subtle" style="margin-top:0">Seul le nom du service est obligatoire. Les horaires sont préremplis et la destination est facultative.</p>
             <div class="formgrid">
               <div class="field"><label for="transportServiceSector">Secteur</label><input id="transportServiceSector" placeholder="Ex. Ligne côtière"></div>
               <div class="field"><label for="transportServiceName">Nom du service *</label><input id="transportServiceName" required placeholder="Ex. Service du matin"></div>
-              <div class="field"><label for="transportServiceRoute">Itinéraire / destination *</label><input id="transportServiceRoute" required></div>
-              <div class="field"><label for="transportServiceStart">Heure début *</label><input id="transportServiceStart" type="time" required value="08:00"></div>
-              <div class="field"><label for="transportServiceEnd">Heure fin *</label><input id="transportServiceEnd" type="time" required value="12:00"></div>
+              <div class="field"><label for="transportServiceRoute">Itinéraire / destination</label><input id="transportServiceRoute"></div>
+              <div class="field"><label for="transportServiceStart">Heure début</label><input id="transportServiceStart" type="time" value="08:00"></div>
+              <div class="field"><label for="transportServiceEnd">Heure fin</label><input id="transportServiceEnd" type="time" value="12:00"></div>
             </div>
             <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le service</button></div>
           </form>
@@ -1179,6 +1181,9 @@
     document.getElementById('transportModeLogo').alt = `Logo ${config.label}`;
     document.getElementById('transportResourceHeading').textContent = `Ajouter un ${config.resourceLabel.toLowerCase()}`;
     document.getElementById('transportResourcesTitle').textContent = config.resourcePlural;
+    document.getElementById('transportResourceSaveBtn').textContent = `Enregistrer ${config.resourceLabel.toLowerCase()}`;
+    document.getElementById('transportServiceHeading').textContent = `Créer un service préprogrammé — ${config.label}`;
+    document.getElementById('transportServiceName').placeholder = `Ex. Service ${config.label.toLowerCase()} du matin`;
     document.getElementById('quickAddTransportResource').textContent = `+ Ajouter ${config.resourceLabel.toLowerCase()}`;
     document.getElementById('transportResourceName').placeholder = `Ex. ${config.resourceLabel} 01`;
     document.getElementById('headerSubtitle').textContent = `Planning indépendant · ${config.label}`;
@@ -1282,6 +1287,7 @@
     document.getElementById('transportResourceForm').reset();
     document.getElementById('transportResourceId').value = '';
     document.getElementById('transportResourceHeading').textContent = `Ajouter un ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()}`;
+    document.getElementById('transportResourceSaveBtn').textContent = `Enregistrer ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()}`;
     document.getElementById('cancelTransportResourceEdit').classList.add('hidden');
   }
 
@@ -1295,6 +1301,7 @@
     document.getElementById('transportResourceDepot').value = resource.depot;
     document.getElementById('transportResourceNotes').value = resource.notes || '';
     document.getElementById('transportResourceHeading').textContent = `Modifier un ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()}`;
+    document.getElementById('transportResourceSaveBtn').textContent = 'Enregistrer les modifications';
     document.getElementById('cancelTransportResourceEdit').classList.remove('hidden');
   };
 
@@ -1905,7 +1912,8 @@
 
   on('transportResourceForm', 'submit', e => {
     e.preventDefault();
-    if (!activeMode || !canEdit()) return;
+    if (!activeMode) return toast('Choisissez d’abord Train, Bateau ou Avion.', 'error');
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
     const mode = getTransportData();
     const id = document.getElementById('transportResourceId').value || 'resource_' + Date.now();
     const resource = {
@@ -1925,7 +1933,8 @@
 
   on('transportServiceForm', 'submit', e => {
     e.preventDefault();
-    if (!activeMode || !canEdit()) return;
+    if (!activeMode) return toast('Choisissez d’abord Train, Bateau ou Avion.', 'error');
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
     const mode = getTransportData();
     const id = document.getElementById('transportServiceId').value || 'service_' + Date.now();
     const service = {
@@ -1933,8 +1942,8 @@
       sector: document.getElementById('transportServiceSector').value.trim(),
       name: document.getElementById('transportServiceName').value.trim(),
       route: document.getElementById('transportServiceRoute').value.trim(),
-      start: document.getElementById('transportServiceStart').value,
-      end: document.getElementById('transportServiceEnd').value,
+      start: document.getElementById('transportServiceStart').value || '08:00',
+      end: document.getElementById('transportServiceEnd').value || '12:00',
       color: '#2764e7'
     };
     if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
