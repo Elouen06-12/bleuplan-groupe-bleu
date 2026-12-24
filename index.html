@@ -531,7 +531,7 @@
           </div>
         </div>
         <div class="mode-cards">
-          <button type="button" class="mode-card" data-mode="bus"><img src="assets/groupe-bleu.png" alt=""><b>Bus</b></button>
+          <button type="button" class="mode-card" data-mode="bus"><img src="assets/bleu-express.png" alt=""><b>Bus</b></button>
           <button type="button" class="mode-card" data-mode="train"><img src="assets/bleu-connect.png" alt=""><b>Train</b></button>
           <button type="button" class="mode-card" data-mode="boat"><img src="assets/bleu-ocean.png" alt=""><b>Bateau</b></button>
           <button type="button" class="mode-card" data-mode="plane"><img src="assets/bleu-airways.png" alt=""><b>Avion</b></button>
@@ -758,6 +758,7 @@
           <div class="panelhead">
             <h2>Planning hebdomadaire</h2>
             <div class="actions">
+              <button type="button" class="secondary" id="quickAddTransportResource"></button>
               <select id="transportDepotFilter" style="width:auto;min-width:170px" aria-label="Filtrer par dépôt"></select>
               <select id="transportResourceFilter" style="width:auto;min-width:190px" aria-label="Filtrer par véhicule ou appareil"></select>
               <button type="button" class="secondary sm" id="toggleTransportTrip" aria-expanded="false" aria-controls="transportTripPanel" title="Ajouter une mission ponctuelle">+</button>
@@ -799,7 +800,7 @@
             <input id="transportResourceId" type="hidden">
             <div class="formgrid">
               <div class="field"><label for="transportResourceName">Nom / numéro *</label><input id="transportResourceName" required placeholder="Ex. TRAIN-01"></div>
-              <div class="field"><label for="transportResourceDepot">Dépôt / base *</label><input id="transportResourceDepot" required placeholder="Ex. Dépôt Nord"></div>
+              <div class="field"><label for="transportResourceDepot">Dépôt / base (facultatif)</label><input id="transportResourceDepot" placeholder="Ex. Dépôt Nord, port ou aéroport"></div>
               <div class="field"><label for="transportResourceNotes">Observations</label><input id="transportResourceNotes" placeholder="Remarques…"></div>
             </div>
             <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer</button></div>
@@ -1178,6 +1179,8 @@
     document.getElementById('transportModeLogo').alt = `Logo ${config.label}`;
     document.getElementById('transportResourceHeading').textContent = `Ajouter un ${config.resourceLabel.toLowerCase()}`;
     document.getElementById('transportResourcesTitle').textContent = config.resourcePlural;
+    document.getElementById('quickAddTransportResource').textContent = `+ Ajouter ${config.resourceLabel.toLowerCase()}`;
+    document.getElementById('transportResourceName').placeholder = `Ex. ${config.resourceLabel} 01`;
     document.getElementById('headerSubtitle').textContent = `Planning indépendant · ${config.label}`;
     showTransportTab('planning');
     renderTransportMode();
@@ -1199,6 +1202,11 @@
     if (tab === 'resources') renderTransportResources();
     if (tab === 'services') renderTransportServices();
   }
+
+  window.openTransportResources = () => {
+    showTransportTab('resources');
+    document.getElementById('transportResourceName').focus();
+  };
 
   window.showTab = function (id) {
     if (id === 'settings' && !isAdmin()) {
@@ -1405,7 +1413,7 @@
     document.getElementById('transportWeekLabel').textContent = `Semaine du ${formatDateFR(days[0].iso)} au ${formatDateFR(days[6].iso)}`;
     const shownResources = resources.filter(resource => !resourceSelect.value || resource.id === resourceSelect.value);
     if (!shownResources.length) {
-      document.getElementById('transportPlanningMatrix').innerHTML = '<div class="empty">Ajoutez d’abord un véhicule / appareil dans l’onglet correspondant.</div>';
+      document.getElementById('transportPlanningMatrix').innerHTML = `<div class="empty">Ajoutez d’abord un ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()} pour commencer.<br><button type="button" class="primary" style="margin-top:12px" onclick="openTransportResources()">Ajouter maintenant</button></div>`;
       return;
     }
 
@@ -2133,6 +2141,7 @@
   on('backToModes', 'click', showModeChooser);
   on('transportDepotFilter', 'change', renderTransportPlanning);
   on('transportResourceFilter', 'change', renderTransportPlanning);
+  on('quickAddTransportResource', 'click', window.openTransportResources);
   on('toggleTransportTrip', 'click', () => {
     const panel = document.getElementById('transportTripPanel');
     const button = document.getElementById('toggleTransportTrip');
