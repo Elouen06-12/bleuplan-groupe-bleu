@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BleuPlan — Réseau d'exploitation du Groupe Bleu</title>
+<link rel="icon" type="image/png" href="assets/bleuplan-logo.png">
+<link rel="apple-touch-icon" href="assets/bleuplan-logo.png">
 <style>
   :root {
     --navy: #14253d;
@@ -302,6 +304,32 @@
   th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
   td { font-size: 13px; }
   .empty { padding: 26px; text-align: center; color: var(--muted); }
+  .transport-service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .transport-service-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: linear-gradient(145deg, #fff, #f8fafc);
+    box-shadow: 0 3px 12px rgba(20, 37, 61, 0.06);
+  }
+  .transport-service-accent { height: 6px; }
+  .transport-service-content { padding: 14px; }
+  .transport-service-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .transport-service-title b { color: var(--navy); font-size: 14px; }
+  .transport-service-time {
+    flex: none;
+    border-radius: 99px;
+    padding: 3px 9px;
+    background: #eef2f8;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 750;
+  }
+  .transport-service-route { margin: 10px 0 12px; color: #475569; font-size: 12px; min-height: 18px; }
+  .transport-service-card .actions { justify-content: flex-end; }
+  .transport-color-field { display: flex; align-items: center; gap: 10px; }
+  .transport-color-field input[type="color"] { width: 52px; height: 40px; padding: 3px; cursor: pointer; }
+  .transport-color-preview { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line); }
 
   .pill {
     display: inline-block;
@@ -819,6 +847,7 @@
             <div class="formgrid">
               <div class="field"><label for="transportServiceSector">Secteur</label><input id="transportServiceSector" placeholder="Ex. Ligne côtière"></div>
               <div class="field"><label for="transportServiceName">Nom du service *</label><input id="transportServiceName" required placeholder="Ex. Service du matin"></div>
+              <div class="field"><label for="transportServiceColor">Couleur du service</label><div class="transport-color-field"><input id="transportServiceColor" type="color" value="#2764e7" aria-label="Choisir la couleur du service"><span id="transportServiceColorPreview" class="transport-color-preview" aria-hidden="true"></span><span id="transportServiceColorValue" class="subtle">#2764E7</span></div></div>
               <div class="field"><label for="transportServiceRoute">Itinéraire / destination</label><input id="transportServiceRoute"></div>
               <div class="field"><label for="transportServiceStart">Heure début</label><input id="transportServiceStart" type="time" value="08:00"></div>
               <div class="field"><label for="transportServiceEnd">Heure fin</label><input id="transportServiceEnd" type="time" value="12:00"></div>
@@ -968,6 +997,16 @@
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function safeServiceColor(color) {
+    return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#2764e7';
+  }
+
+  function updateTransportServiceColorPreview() {
+    const color = safeServiceColor(document.getElementById('transportServiceColor').value);
+    document.getElementById('transportServiceColorPreview').style.backgroundColor = color;
+    document.getElementById('transportServiceColorValue').textContent = color.toUpperCase();
   }
 
   function normalizeTransportModes() {
@@ -1320,20 +1359,26 @@
     const mode = getTransportData();
     if (!mode) return;
     document.getElementById('transportServicesTable').innerHTML = mode.services.length
-      ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire / destination</th><th>Horaires</th><th>Actions</th></tr></thead><tbody>${
-          mode.services.map(service => `<tr>
-            <td>${esc(service.sector || '—')}</td><td><b>${esc(service.name)}</b></td><td>${esc(service.route)}</td>
-            <td>${esc(service.start)}–${esc(service.end)}</td>
-            <td><div class="actions">
-              <button type="button" class="secondary sm" onclick="editTransportService('${activeMode}','${esc(service.id)}')">Modifier</button>
-              <button type="button" class="danger sm" onclick="deleteTransportService('${activeMode}','${esc(service.id)}')">Supprimer</button>
-            </div></td>
-          </tr>`).join('')
-        }</tbody></table></div>`
+      ? `<div class="transport-service-grid">${
+          mode.services.map(service => {
+            const color = safeServiceColor(service.color);
+            return `<article class="transport-service-card">
+              <div class="transport-service-accent" style="background-color:${color}"></div>
+              <div class="transport-service-content">
+                <div class="transport-service-title"><div><b>${esc(service.name)}</b><div class="subtle">${esc(service.sector || 'Service')}</div></div><span class="transport-service-time">${esc(service.start)}–${esc(service.end)}</span></div>
+                <div class="transport-service-route">${esc(service.route || 'Destination non précisée')}</div>
+                <div class="actions">
+                  <button type="button" class="secondary sm" onclick="editTransportService('${activeMode}','${esc(service.id)}')">Modifier</button>
+                  <button type="button" class="danger sm" onclick="deleteTransportService('${activeMode}','${esc(service.id)}')">Supprimer</button>
+                </div>
+              </div>
+            </article>`;
+          }).join('')
+        }</div>`
       : '<div class="empty">Aucun service préprogrammé. Vous pouvez aussi ajouter une mission ponctuelle dans le planning.</div>';
 
     document.getElementById('transportPaletteList').innerHTML = mode.services.length
-      ? mode.services.map(service => `<div class="palette-item" style="border-left-color:${esc(service.color || '#2764e7')}" draggable="${canEdit()}" ondragstart="onTransportDragStart(event,'service','${esc(service.id)}')">
+      ? mode.services.map(service => `<div class="palette-item" style="border-left-color:${safeServiceColor(service.color)}" draggable="${canEdit()}" ondragstart="onTransportDragStart(event,'service','${esc(service.id)}')">
           <b>${esc(service.name)}</b>
           <div class="subtle">${esc(service.sector || '')} · ${esc(service.start)}–${esc(service.end)}</div>
           <div class="subtle">${esc(service.route)}</div>
@@ -1346,6 +1391,8 @@
     document.getElementById('transportServiceId').value = '';
     document.getElementById('transportServiceStart').value = '08:00';
     document.getElementById('transportServiceEnd').value = '12:00';
+    document.getElementById('transportServiceColor').value = '#2764e7';
+    updateTransportServiceColorPreview();
     document.getElementById('transportServiceHeading').textContent = 'Créer un service préprogrammé';
     document.getElementById('cancelTransportServiceEdit').classList.add('hidden');
   }
@@ -1361,6 +1408,8 @@
     document.getElementById('transportServiceRoute').value = service.route;
     document.getElementById('transportServiceStart').value = service.start;
     document.getElementById('transportServiceEnd').value = service.end;
+    document.getElementById('transportServiceColor').value = safeServiceColor(service.color);
+    updateTransportServiceColorPreview();
     document.getElementById('transportServiceHeading').textContent = 'Modifier le service préprogrammé';
     document.getElementById('cancelTransportServiceEdit').classList.remove('hidden');
   };
@@ -1944,7 +1993,7 @@
       route: document.getElementById('transportServiceRoute').value.trim(),
       start: document.getElementById('transportServiceStart').value || '08:00',
       end: document.getElementById('transportServiceEnd').value || '12:00',
-      color: '#2764e7'
+      color: safeServiceColor(document.getElementById('transportServiceColor').value)
     };
     if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
     const index = mode.services.findIndex(item => item.id === id);
@@ -1955,6 +2004,7 @@
     toast('Service préprogrammé enregistré.', 'success');
   });
   on('cancelTransportServiceEdit', 'click', resetTransportServiceForm);
+  on('transportServiceColor', 'input', updateTransportServiceColorPreview);
 
   on('transportTripForm', 'submit', e => {
     e.preventDefault();
