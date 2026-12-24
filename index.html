@@ -1226,7 +1226,7 @@
     if (id === 'settings') renderSettings();
     applyPermissions();
   };
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.querySelectorAll('.tab[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
   // Dashboard
   function renderDashboard() {
