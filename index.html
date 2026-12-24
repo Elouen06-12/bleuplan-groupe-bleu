@@ -63,15 +63,10 @@
     margin-bottom: 22px;
   }
   .login-logo {
-    width: 64px;
-    height: 64px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-size: 30px;
-    box-shadow: 0 12px 26px rgba(20, 37, 61, 0.28);
+    width: min(250px, 85%);
+    height: 112px;
+    object-fit: cover;
+    object-position: center;
     margin-bottom: 14px;
   }
   .login-badge {
@@ -152,6 +147,47 @@
     font-size: 22px;
     font-weight: 800;
   }
+  .brand-logo {
+    width: 150px;
+    height: 48px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 7px;
+    background: #fff;
+  }
+  .group-logo {
+    width: 112px;
+    height: 42px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 6px;
+    padding: 3px 6px;
+  }
+  .mode-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .mode-card {
+    display: flex;
+    min-height: 190px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 18px;
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .mode-card:hover { transform: translateY(-2px); border-color: #9bb9f7; box-shadow: 0 10px 24px rgba(15, 23, 42, .10); }
+  .mode-card img { width: 100%; max-width: 190px; height: 95px; object-fit: contain; }
+  .mode-card b { font-size: 16px; }
+  .transport-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .transport-nav .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
   header h1 { font-size: 19px; margin: 0; }
   header p { margin: 2px 0 0; color: #cbd5e1; font-size: 12px; }
   .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -419,10 +455,14 @@
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .formgrid { grid-template-columns: 1fr 1fr; }
     .search { max-width: none; }
+    .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .brand-logo { width: 120px; }
   }
   @media (max-width: 480px) {
     .formgrid { grid-template-columns: 1fr; }
     .num { font-size: 23px; }
+    .mode-card { min-height: 155px; padding: 12px; }
+    .mode-card img { height: 75px; }
   }
 </style>
 </head>
@@ -432,7 +472,8 @@
 <div id="loginScreen" class="login-screen">
   <div class="login-card">
     <div class="login-brand">
-      <div class="login-logo">🚌</div>
+      <img class="login-logo" src="assets/bleuplan-logo.png" alt="Logo BleuPlan">
+      <img src="assets/groupe-bleu.png" alt="Groupe Bleu" style="width:160px;height:58px;object-fit:contain;margin-bottom:12px">
       <div class="login-badge">BleuPlan · V2.0</div>
       <h1 id="loginWelcomeTitle">Bienvenue sur le réseau d'exploitation du Groupe Bleu</h1>
       <p id="loginSubtitle">Connexion sécurisée au portail d'exploitation</p>
@@ -457,14 +498,16 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <div class="logo">🚌</div>
+      <img class="brand-logo" src="assets/bleuplan-logo.png" alt="BleuPlan">
       <div>
         <h1 id="headerNetworkName">BleuPlan — Groupe Bleu</h1>
-        <p>Gestion de parc, services journaliers avec pauses & planning matriciel</p>
+        <p id="headerSubtitle">Gestion de parc, services journaliers avec pauses & planning matriciel</p>
       </div>
     </div>
     <div class="header-right">
       <span class="badge-version">V2.0 · GROUPE BLEU</span>
+      <img class="group-logo" src="assets/groupe-bleu.png" alt="Groupe Bleu">
+      <button type="button" class="user-pill hidden" id="chooseModeBtn">Choisir un service</button>
       <button type="button" class="user-pill" id="headerUserBtn" onclick="logoutGroupeBleu()">Déconnexion</button>
     </div>
   </header>
@@ -479,7 +522,24 @@
       </div>
     </div>
 
-    <nav>
+    <section id="modeChooser" class="hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <div>
+            <h2>Choisissez votre activité</h2>
+            <p class="subtle" style="margin:5px 0 0">Sélectionnez un logo pour ouvrir son planning.</p>
+          </div>
+        </div>
+        <div class="mode-cards">
+          <button type="button" class="mode-card" data-mode="bus"><img src="assets/groupe-bleu.png" alt=""><b>Bus</b></button>
+          <button type="button" class="mode-card" data-mode="train"><img src="assets/bleu-connect.png" alt=""><b>Train</b></button>
+          <button type="button" class="mode-card" data-mode="boat"><img src="assets/bleu-ocean.png" alt=""><b>Bateau</b></button>
+          <button type="button" class="mode-card" data-mode="plane"><img src="assets/bleu-airways.png" alt=""><b>Avion</b></button>
+        </div>
+      </div>
+    </section>
+
+    <nav id="busNav" class="hidden">
       <button type="button" class="tab active" data-tab="dashboard">Vue d’ensemble</button>
       <button type="button" class="tab" data-tab="planning">Planning</button>
       <button type="button" class="tab" data-tab="services">Services préprogrammés</button>
@@ -487,8 +547,14 @@
       <button type="button" class="tab" data-tab="settings">Paramètres</button>
     </nav>
 
+    <nav id="transportNav" class="transport-nav hidden">
+      <button type="button" class="tab active" data-transport-tab="planning">Planning</button>
+      <button type="button" class="tab" data-transport-tab="resources">Véhicules / appareils</button>
+      <button type="button" class="tab" data-transport-tab="services">Services préprogrammés</button>
+    </nav>
+
     <!-- VUE D'ENSEMBLE -->
-    <section id="dashboard">
+    <section id="dashboard" class="hidden">
       <div class="stats">
         <div class="stat"><small>Véhicules au parc</small><div class="num accent" id="statTotal">0</div></div>
         <div class="stat"><small>Disponibles</small><div class="num" id="statAvailable">0</div></div>
@@ -673,7 +739,116 @@
       </div>
     </section>
 
+    <section id="transportWorkspace" class="hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <div class="brand">
+            <img id="transportModeLogo" class="group-logo" alt="">
+            <div>
+              <h2 id="transportModeTitle"></h2>
+              <p class="subtle" style="margin:3px 0 0">Planning indépendant — les données bus restent séparées.</p>
+            </div>
+          </div>
+          <button type="button" class="secondary" id="backToModes">← Choisir un autre service</button>
+        </div>
+      </div>
+
+      <section id="transportPlanningSection">
+        <div class="panel">
+          <div class="panelhead">
+            <h2>Planning hebdomadaire</h2>
+            <div class="actions">
+              <select id="transportDepotFilter" style="width:auto;min-width:170px" aria-label="Filtrer par dépôt"></select>
+              <select id="transportResourceFilter" style="width:auto;min-width:190px" aria-label="Filtrer par véhicule ou appareil"></select>
+              <button type="button" class="secondary sm" id="toggleTransportTrip" aria-expanded="false" aria-controls="transportTripPanel" title="Ajouter une mission ponctuelle">+</button>
+              <button type="button" class="secondary" onclick="shiftTransportWeek(-7)">← Semaine préc.</button>
+              <button type="button" class="secondary" onclick="goTransportToday()">Aujourd’hui</button>
+              <button type="button" class="secondary" onclick="shiftTransportWeek(7)">Semaine suiv. →</button>
+            </div>
+          </div>
+          <p id="transportWeekLabel" class="subtle" style="margin-top:0"></p>
+          <div id="transportTripPanel" class="panel hidden" style="background:#f8fafc">
+            <h3 id="transportTripFormTitle">Ajouter une mission ponctuelle</h3>
+            <form id="transportTripForm">
+              <div class="formgrid">
+                <div class="field"><label for="transportTripDate">Date *</label><input id="transportTripDate" type="date" required></div>
+                <div class="field"><label for="transportTripResource">Véhicule / appareil *</label><select id="transportTripResource" required></select></div>
+                <div class="field"><label for="transportTripName">Service / mission *</label><input id="transportTripName" required></div>
+                <div class="field"><label for="transportTripRoute">Itinéraire / destination</label><input id="transportTripRoute"></div>
+                <div class="field"><label for="transportTripStart">Heure début *</label><input id="transportTripStart" type="time" required value="08:00"></div>
+                <div class="field"><label for="transportTripEnd">Heure fin *</label><input id="transportTripEnd" type="time" required value="12:00"></div>
+              </div>
+              <div class="actions" style="margin-top:12px"><button type="submit" class="primary">Enregistrer la mission</button></div>
+            </form>
+          </div>
+          <div class="planning-layout">
+            <div class="palette">
+              <h3>Services préprogrammés</h3>
+              <p class="subtle" style="margin-top:-4px">Glissez un service sur un véhicule ou appareil et une date.</p>
+              <div id="transportPaletteList"></div>
+            </div>
+            <div class="matrix-wrap"><div id="transportPlanningMatrix"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="transportResourcesSection" class="hidden">
+        <div class="panel">
+          <div class="panelhead"><h2 id="transportResourceHeading">Ajouter un véhicule / appareil</h2><button type="button" class="secondary hidden" id="cancelTransportResourceEdit">Annuler</button></div>
+          <form id="transportResourceForm">
+            <input id="transportResourceId" type="hidden">
+            <div class="formgrid">
+              <div class="field"><label for="transportResourceName">Nom / numéro *</label><input id="transportResourceName" required placeholder="Ex. TRAIN-01"></div>
+              <div class="field"><label for="transportResourceDepot">Dépôt / base *</label><input id="transportResourceDepot" required placeholder="Ex. Dépôt Nord"></div>
+              <div class="field"><label for="transportResourceNotes">Observations</label><input id="transportResourceNotes" placeholder="Remarques…"></div>
+            </div>
+            <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="panelhead"><h2 id="transportResourcesTitle">Véhicules / appareils</h2></div><div id="transportResourcesTable"></div></div>
+      </section>
+
+      <section id="transportServicesSection" class="hidden">
+        <div class="panel">
+          <div class="panelhead"><h2 id="transportServiceHeading">Créer un service préprogrammé</h2><button type="button" class="secondary hidden" id="cancelTransportServiceEdit">Annuler</button></div>
+          <form id="transportServiceForm">
+            <input id="transportServiceId" type="hidden">
+            <div class="formgrid">
+              <div class="field"><label for="transportServiceSector">Secteur</label><input id="transportServiceSector" placeholder="Ex. Ligne côtière"></div>
+              <div class="field"><label for="transportServiceName">Nom du service *</label><input id="transportServiceName" required placeholder="Ex. Service du matin"></div>
+              <div class="field"><label for="transportServiceRoute">Itinéraire / destination *</label><input id="transportServiceRoute" required></div>
+              <div class="field"><label for="transportServiceStart">Heure début *</label><input id="transportServiceStart" type="time" required value="08:00"></div>
+              <div class="field"><label for="transportServiceEnd">Heure fin *</label><input id="transportServiceEnd" type="time" required value="12:00"></div>
+            </div>
+            <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le service</button></div>
+          </form>
+        </div>
+        <div class="panel"><div class="panelhead"><h2>Bibliothèque des services</h2></div><div id="transportServicesTable"></div></div>
+      </section>
+    </section>
+
     <footer>BleuPlan · Réseau d'exploitation du Groupe Bleu · Version 2.0</footer>
+  </div>
+</div>
+
+<div id="transportTripModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head"><h3>Modifier la mission</h3><button type="button" class="modal-close" id="closeTransportTripModal">✕</button></div>
+    <form id="transportTripEditForm">
+      <input id="editTransportTripId" type="hidden">
+      <div class="formgrid">
+        <div class="field"><label for="editTransportTripDate">Date</label><input id="editTransportTripDate" type="date" required></div>
+        <div class="field"><label for="editTransportTripResource">Véhicule / appareil</label><select id="editTransportTripResource" required></select></div>
+        <div class="field"><label for="editTransportTripName">Service / mission</label><input id="editTransportTripName" required></div>
+        <div class="field"><label for="editTransportTripRoute">Itinéraire / destination</label><input id="editTransportTripRoute"></div>
+        <div class="field"><label for="editTransportTripStart">Heure début</label><input id="editTransportTripStart" type="time" required></div>
+        <div class="field"><label for="editTransportTripEnd">Heure fin</label><input id="editTransportTripEnd" type="time" required></div>
+      </div>
+      <div class="actions" style="justify-content:space-between;margin-top:16px">
+        <button type="button" class="danger" id="deleteTransportTrip">Supprimer</button>
+        <div class="actions"><button type="button" class="secondary" id="cancelTransportTripModal">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -723,6 +898,12 @@
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fXrrTHZB5D1Ls6i-kaYivA_CZsUR8eL';
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const SWATCHES = ['#2764e7', '#0ea5e9', '#14805e', '#b96b12', '#7c3aed', '#db2777', '#0f766e', '#c24141'];
+  const TRANSPORT_MODES = {
+    train: { label: 'Train', logo: 'assets/bleu-connect.png', resourceLabel: 'Train', resourcePlural: 'Trains' },
+    boat: { label: 'Bateau', logo: 'assets/bleu-ocean.png', resourceLabel: 'Bateau', resourcePlural: 'Bateaux' },
+    plane: { label: 'Avion', logo: 'assets/bleu-airways.png', resourceLabel: 'Avion', resourcePlural: 'Avions' }
+  };
+  let activeMode = null;
 
   const todayISO = () => {
     const d = new Date();
@@ -765,7 +946,12 @@
         { id: 't1', vehicleId: 'v1', date: shift(0), name: 'Service 01 — Journée', route: 'Gare ↔ Port ↔ Plage', start: '06:00', end: '21:00', color: '#2764e7', status: 'Confirmé', breaks: [{ start: '09:30', end: '10:15' }, { start: '13:00', end: '14:30' }] },
         { id: 't2', vehicleId: 'v2', date: shift(0), name: 'Service 03 — Urbain', route: 'Hôpital ↔ Centre ↔ Gare', start: '06:00', end: '21:00', color: '#14805e', breaks: [{ start: '10:00', end: '10:30' }] },
         { id: 't3', vehicleId: 'v4', date: shift(1), name: 'Service 04 — Zone', route: 'Parc Expo ↔ ZAC Est', start: '07:00', end: '19:30', color: '#b96b12', breaks: [{ start: '12:30', end: '13:30' }] }
-      ]
+      ],
+      transportModes: {
+        train: { resources: [], services: [], trips: [] },
+        boat: { resources: [], services: [], trips: [] },
+        plane: { resources: [], services: [], trips: [] }
+      }
     };
   }
 
@@ -773,11 +959,28 @@
   let sessionUser = null;
 
   let weekAnchor = new Date(todayISO() + 'T12:00:00');
+  let transportWeekAnchor = new Date(todayISO() + 'T12:00:00');
   let toastTimer = null;
   let saveQueue = Promise.resolve();
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function normalizeTransportModes() {
+    if (!data.transportModes || typeof data.transportModes !== 'object') data.transportModes = {};
+    for (const key of Object.keys(TRANSPORT_MODES)) {
+      const mode = data.transportModes[key];
+      data.transportModes[key] = {
+        resources: Array.isArray(mode && mode.resources) ? mode.resources : [],
+        services: Array.isArray(mode && mode.services) ? mode.services : [],
+        trips: Array.isArray(mode && mode.trips) ? mode.trips : []
+      };
+    }
+  }
+
+  function getTransportData(mode = activeMode) {
+    return mode && TRANSPORT_MODES[mode] ? data.transportModes[mode] : null;
   }
 
   function toast(msg, kind = '') {
@@ -825,6 +1028,7 @@
       const { error: saveError } = await supabase.from('bleuplan_state').upsert({ id: 1, data });
       if (saveError) throw saveError;
     }
+    normalizeTransportModes();
     document.getElementById('saveStatus').textContent = 'Données synchronisées automatiquement entre vos ordinateurs.';
     showApp();
   }
@@ -866,6 +1070,7 @@
     document.title = net;
     document.getElementById('headerNetworkName').textContent = net;
     document.getElementById('loginWelcomeTitle').textContent = welcome;
+    document.getElementById('headerSubtitle').textContent = 'Gestion coordonnée des activités du Groupe Bleu';
   }
 
   function applyPermissions() {
@@ -879,7 +1084,7 @@
       showTab('dashboard');
     }
 
-    ['serviceForm', 'vehicleForm', 'maintForm', 'tripEditForm'].forEach(id => {
+    ['serviceForm', 'vehicleForm', 'maintForm', 'tripEditForm', 'transportResourceForm', 'transportServiceForm', 'transportTripForm', 'transportTripEditForm'].forEach(id => {
       const f = document.getElementById(id);
       if (!f) return;
       f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn').forEach(el => {
@@ -901,10 +1106,12 @@
     document.getElementById('appShell').classList.remove('hidden');
     applyBranding();
     renderAll();
+    showModeChooser();
   }
 
   window.logoutGroupeBleu = async function () {
     sessionUser = null;
+    activeMode = null;
     await supabase.auth.signOut();
     document.getElementById('loginPass').value = '';
     document.getElementById('loginError').style.display = 'none';
@@ -934,6 +1141,65 @@
   });
 
   // Navigation
+  function showModeChooser() {
+    activeMode = null;
+    ['modeChooser', 'dashboard', 'planning', 'services', 'vehicles', 'settings', 'transportWorkspace'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', id !== 'modeChooser');
+    });
+    document.getElementById('busNav').classList.add('hidden');
+    document.getElementById('transportNav').classList.add('hidden');
+    document.getElementById('chooseModeBtn').classList.add('hidden');
+    document.getElementById('headerSubtitle').textContent = 'Choisissez Bus, Train, Bateau ou Avion';
+  }
+
+  function openBusMode() {
+    activeMode = 'bus';
+    document.getElementById('modeChooser').classList.add('hidden');
+    document.getElementById('transportWorkspace').classList.add('hidden');
+    document.getElementById('transportNav').classList.add('hidden');
+    document.getElementById('busNav').classList.remove('hidden');
+    document.getElementById('chooseModeBtn').classList.remove('hidden');
+    document.getElementById('headerSubtitle').textContent = 'Gestion de parc, services journaliers avec pauses & planning matriciel';
+    showTab('dashboard');
+  }
+
+  function openTransportMode(mode) {
+    const config = TRANSPORT_MODES[mode];
+    if (!config) return;
+    activeMode = mode;
+    document.getElementById('modeChooser').classList.add('hidden');
+    ['dashboard', 'planning', 'services', 'vehicles', 'settings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('busNav').classList.add('hidden');
+    document.getElementById('transportNav').classList.remove('hidden');
+    document.getElementById('transportWorkspace').classList.remove('hidden');
+    document.getElementById('chooseModeBtn').classList.remove('hidden');
+    document.getElementById('transportModeTitle').textContent = `Planning ${config.label}`;
+    document.getElementById('transportModeLogo').src = config.logo;
+    document.getElementById('transportModeLogo').alt = `Logo ${config.label}`;
+    document.getElementById('transportResourceHeading').textContent = `Ajouter un ${config.resourceLabel.toLowerCase()}`;
+    document.getElementById('transportResourcesTitle').textContent = config.resourcePlural;
+    document.getElementById('headerSubtitle').textContent = `Planning indépendant · ${config.label}`;
+    showTransportTab('planning');
+    renderTransportMode();
+  }
+
+  function showTransportTab(tab) {
+    const sections = {
+      planning: 'transportPlanningSection',
+      resources: 'transportResourcesSection',
+      services: 'transportServicesSection'
+    };
+    for (const [key, id] of Object.entries(sections)) {
+      document.getElementById(id).classList.toggle('hidden', key !== tab);
+    }
+    document.querySelectorAll('[data-transport-tab]').forEach(button => {
+      button.classList.toggle('active', button.dataset.transportTab === tab);
+    });
+    if (tab === 'planning') renderTransportPlanning();
+    if (tab === 'resources') renderTransportResources();
+    if (tab === 'services') renderTransportServices();
+  }
+
   window.showTab = function (id) {
     if (id === 'settings' && !isAdmin()) {
       toast('Accès réservé aux administrateurs.', 'error');
@@ -978,6 +1244,243 @@
           }).join('')
         }</tbody></table></div>`
       : '<div class="empty">Aucun véhicule.</div>';
+  }
+
+  function renderTransportMode() {
+    if (!getTransportData()) return;
+    renderTransportResources();
+    renderTransportServices();
+    renderTransportPlanning();
+  }
+
+  function renderTransportResources() {
+    const mode = getTransportData();
+    if (!mode) return;
+    const config = TRANSPORT_MODES[activeMode];
+    document.getElementById('transportResourcesTable').innerHTML = mode.resources.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Nom / numéro</th><th>Dépôt / base</th><th>Observations</th><th>Actions</th></tr></thead><tbody>${
+          mode.resources.map(resource => `<tr>
+            <td><b>${esc(resource.name)}</b></td><td>${esc(resource.depot)}</td><td>${esc(resource.notes || '—')}</td>
+            <td><div class="actions">
+              <button type="button" class="secondary sm" onclick="editTransportResource('${activeMode}','${esc(resource.id)}')">Modifier</button>
+              <button type="button" class="danger sm" onclick="deleteTransportResource('${activeMode}','${esc(resource.id)}')">Supprimer</button>
+            </div></td>
+          </tr>`).join('')
+        }</tbody></table></div>`
+      : `<div class="empty">Aucun ${config.resourceLabel.toLowerCase()} enregistré. Ajoutez-en un pour commencer le planning.</div>`;
+  }
+
+  function resetTransportResourceForm() {
+    document.getElementById('transportResourceForm').reset();
+    document.getElementById('transportResourceId').value = '';
+    document.getElementById('transportResourceHeading').textContent = `Ajouter un ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()}`;
+    document.getElementById('cancelTransportResourceEdit').classList.add('hidden');
+  }
+
+  window.editTransportResource = (modeKey, id) => {
+    if (modeKey !== activeMode) return;
+    const resource = getTransportData().resources.find(item => item.id === id);
+    if (!resource) return;
+    showTransportTab('resources');
+    document.getElementById('transportResourceId').value = resource.id;
+    document.getElementById('transportResourceName').value = resource.name;
+    document.getElementById('transportResourceDepot').value = resource.depot;
+    document.getElementById('transportResourceNotes').value = resource.notes || '';
+    document.getElementById('transportResourceHeading').textContent = `Modifier un ${TRANSPORT_MODES[activeMode].resourceLabel.toLowerCase()}`;
+    document.getElementById('cancelTransportResourceEdit').classList.remove('hidden');
+  };
+
+  window.deleteTransportResource = (modeKey, id) => {
+    if (modeKey !== activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const resource = mode.resources.find(item => item.id === id);
+    if (!resource || !window.confirm(`Supprimer ${resource.name} et les missions qui lui sont affectées ?`)) return;
+    mode.resources = mode.resources.filter(item => item.id !== id);
+    mode.trips = mode.trips.filter(trip => trip.resourceId !== id);
+    save();
+    toast('Véhicule / appareil supprimé.');
+  };
+
+  function renderTransportServices() {
+    const mode = getTransportData();
+    if (!mode) return;
+    document.getElementById('transportServicesTable').innerHTML = mode.services.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire / destination</th><th>Horaires</th><th>Actions</th></tr></thead><tbody>${
+          mode.services.map(service => `<tr>
+            <td>${esc(service.sector || '—')}</td><td><b>${esc(service.name)}</b></td><td>${esc(service.route)}</td>
+            <td>${esc(service.start)}–${esc(service.end)}</td>
+            <td><div class="actions">
+              <button type="button" class="secondary sm" onclick="editTransportService('${activeMode}','${esc(service.id)}')">Modifier</button>
+              <button type="button" class="danger sm" onclick="deleteTransportService('${activeMode}','${esc(service.id)}')">Supprimer</button>
+            </div></td>
+          </tr>`).join('')
+        }</tbody></table></div>`
+      : '<div class="empty">Aucun service préprogrammé. Vous pouvez aussi ajouter une mission ponctuelle dans le planning.</div>';
+
+    document.getElementById('transportPaletteList').innerHTML = mode.services.length
+      ? mode.services.map(service => `<div class="palette-item" style="border-left-color:${esc(service.color || '#2764e7')}" draggable="${canEdit()}" ondragstart="onTransportDragStart(event,'service','${esc(service.id)}')">
+          <b>${esc(service.name)}</b>
+          <div class="subtle">${esc(service.sector || '')} · ${esc(service.start)}–${esc(service.end)}</div>
+          <div class="subtle">${esc(service.route)}</div>
+        </div>`).join('')
+      : '<div class="empty">Ajoutez des services préprogrammés dans l’onglet Services.</div>';
+  }
+
+  function resetTransportServiceForm() {
+    document.getElementById('transportServiceForm').reset();
+    document.getElementById('transportServiceId').value = '';
+    document.getElementById('transportServiceStart').value = '08:00';
+    document.getElementById('transportServiceEnd').value = '12:00';
+    document.getElementById('transportServiceHeading').textContent = 'Créer un service préprogrammé';
+    document.getElementById('cancelTransportServiceEdit').classList.add('hidden');
+  }
+
+  window.editTransportService = (modeKey, id) => {
+    if (modeKey !== activeMode) return;
+    const service = getTransportData().services.find(item => item.id === id);
+    if (!service) return;
+    showTransportTab('services');
+    document.getElementById('transportServiceId').value = service.id;
+    document.getElementById('transportServiceSector').value = service.sector || '';
+    document.getElementById('transportServiceName').value = service.name;
+    document.getElementById('transportServiceRoute').value = service.route;
+    document.getElementById('transportServiceStart').value = service.start;
+    document.getElementById('transportServiceEnd').value = service.end;
+    document.getElementById('transportServiceHeading').textContent = 'Modifier le service préprogrammé';
+    document.getElementById('cancelTransportServiceEdit').classList.remove('hidden');
+  };
+
+  window.deleteTransportService = (modeKey, id) => {
+    if (modeKey !== activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    mode.services = mode.services.filter(item => item.id !== id);
+    save();
+    toast('Service préprogrammé supprimé.');
+  };
+
+  window.shiftTransportWeek = amount => {
+    transportWeekAnchor.setDate(transportWeekAnchor.getDate() + amount);
+    renderTransportPlanning();
+  };
+  window.goTransportToday = () => {
+    transportWeekAnchor = new Date(todayISO() + 'T12:00:00');
+    renderTransportPlanning();
+  };
+
+  function renderTransportPlanning() {
+    const mode = getTransportData();
+    if (!mode) return;
+    const depotSelect = document.getElementById('transportDepotFilter');
+    const previousDepot = depotSelect.value;
+    const depots = [...new Set(mode.resources.map(resource => resource.depot).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    depotSelect.innerHTML = '<option value="">Tous les dépôts / bases</option>' + depots.map(depot => `<option value="${esc(depot)}">${esc(depot)}</option>`).join('');
+    if (depots.includes(previousDepot)) depotSelect.value = previousDepot;
+
+    const resources = mode.resources.filter(resource => !depotSelect.value || resource.depot === depotSelect.value);
+    const resourceSelect = document.getElementById('transportResourceFilter');
+    const previousResource = resourceSelect.value;
+    resourceSelect.innerHTML = '<option value="">Tous les véhicules / appareils</option>' + resources.map(resource => `<option value="${esc(resource.id)}">${esc(resource.name)}</option>`).join('');
+    if (resources.some(resource => resource.id === previousResource)) resourceSelect.value = previousResource;
+
+    const tripResource = document.getElementById('transportTripResource');
+    const editTripResource = document.getElementById('editTransportTripResource');
+    const previousTripResource = tripResource.value;
+    const previousEditResource = editTripResource.value;
+    const resourceOptions = mode.resources.map(resource => `<option value="${esc(resource.id)}">${esc(resource.name)} — ${esc(resource.depot)}</option>`).join('');
+    tripResource.innerHTML = resourceOptions;
+    editTripResource.innerHTML = resourceOptions;
+    if (mode.resources.some(resource => resource.id === previousTripResource)) tripResource.value = previousTripResource;
+    if (mode.resources.some(resource => resource.id === previousEditResource)) editTripResource.value = previousEditResource;
+
+    const start = startOfWeek(transportWeekAnchor);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(start);
+      day.setDate(day.getDate() + i);
+      days.push({
+        iso: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`,
+        label: `${['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'][i]} ${String(day.getDate()).padStart(2, '0')}/${String(day.getMonth() + 1).padStart(2, '0')}`
+      });
+    }
+    document.getElementById('transportWeekLabel').textContent = `Semaine du ${formatDateFR(days[0].iso)} au ${formatDateFR(days[6].iso)}`;
+    const shownResources = resources.filter(resource => !resourceSelect.value || resource.id === resourceSelect.value);
+    if (!shownResources.length) {
+      document.getElementById('transportPlanningMatrix').innerHTML = '<div class="empty">Ajoutez d’abord un véhicule / appareil dans l’onglet correspondant.</div>';
+      return;
+    }
+
+    const rows = shownResources.map(resource => {
+      const cells = days.map(day => {
+        const trips = mode.trips.filter(trip => trip.resourceId === resource.id && trip.date === day.iso).sort((a, b) => a.start.localeCompare(b.start));
+        const cards = trips.map(trip => `<div class="mission-card" style="background:${esc(trip.color || '#2764e7')}" draggable="${canEdit()}" ondragstart="onTransportDragStart(event,'trip','${esc(trip.id)}')" onclick="openTransportTripEditor('${activeMode}','${esc(trip.id)}')">
+          <b>${esc(trip.start)}–${esc(trip.end)} · ${esc(trip.name)}</b><div>${esc(trip.route || '')}</div>
+        </div>`).join('');
+        return `<td class="drop-cell" ondragover="onTransportCellDragOver(event)" ondragleave="onCellDragLeave(event)" ondrop="onTransportCellDrop(event,'${activeMode}','${esc(resource.id)}','${day.iso}')">${cards}</td>`;
+      }).join('');
+      return `<tr><td class="veh-col"><b>${esc(resource.name)}</b><div class="subtle">${esc(resource.depot)}</div><div class="subtle">${esc(resource.notes || '')}</div></td>${cells}</tr>`;
+    }).join('');
+    document.getElementById('transportPlanningMatrix').innerHTML = `<table class="matrix"><thead><tr><th class="veh-col">Véhicule / appareil</th>${days.map(day => `<th>${day.label}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  window.onTransportDragStart = (event, kind, id) => {
+    if (!canEdit()) return event.preventDefault();
+    event.dataTransfer.setData('text/plain', JSON.stringify({ kind, id }));
+  };
+  window.onTransportCellDragOver = event => {
+    if (!canEdit()) return;
+    event.preventDefault();
+    event.currentTarget.classList.add('drag-over');
+  };
+  window.onTransportCellDrop = (event, modeKey, resourceId, date) => {
+    event.preventDefault();
+    event.currentTarget.classList.remove('drag-over');
+    if (modeKey !== activeMode || !canEdit()) return;
+    let payload;
+    try { payload = JSON.parse(event.dataTransfer.getData('text/plain')); } catch (error) { return; }
+    const mode = getTransportData();
+    if (!payload || !mode.resources.some(resource => resource.id === resourceId)) return;
+    if (payload.kind === 'service') {
+      const service = mode.services.find(item => item.id === payload.id);
+      if (!service) return;
+      mode.trips.push({
+        id: 'trip_' + Date.now(),
+        serviceId: service.id,
+        resourceId,
+        date,
+        name: service.name,
+        route: service.route,
+        start: service.start,
+        end: service.end,
+        color: service.color || '#2764e7',
+        status: 'Prévu'
+      });
+      save();
+      toast('Service affecté au planning.', 'success');
+    } else if (payload.kind === 'trip') {
+      const trip = mode.trips.find(item => item.id === payload.id);
+      if (!trip) return;
+      trip.resourceId = resourceId;
+      trip.date = date;
+      save();
+      toast('Mission déplacée.', 'success');
+    }
+  };
+
+  window.openTransportTripEditor = (modeKey, id) => {
+    if (modeKey !== activeMode) return;
+    const trip = getTransportData().trips.find(item => item.id === id);
+    if (!trip) return;
+    document.getElementById('editTransportTripId').value = trip.id;
+    document.getElementById('editTransportTripDate').value = trip.date;
+    document.getElementById('editTransportTripResource').value = trip.resourceId;
+    document.getElementById('editTransportTripName').value = trip.name;
+    document.getElementById('editTransportTripRoute').value = trip.route || '';
+    document.getElementById('editTransportTripStart').value = trip.start;
+    document.getElementById('editTransportTripEnd').value = trip.end;
+    document.getElementById('transportTripModal').classList.remove('hidden');
+  };
+  function closeTransportTripModal() {
+    document.getElementById('transportTripModal').classList.add('hidden');
   }
 
   // Services préprogrammés + pauses + couleurs
@@ -1392,6 +1895,126 @@
     toast('Période enregistrée.', 'success');
   });
 
+  on('transportResourceForm', 'submit', e => {
+    e.preventDefault();
+    if (!activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const id = document.getElementById('transportResourceId').value || 'resource_' + Date.now();
+    const resource = {
+      id,
+      name: document.getElementById('transportResourceName').value.trim(),
+      depot: document.getElementById('transportResourceDepot').value.trim(),
+      notes: document.getElementById('transportResourceNotes').value.trim()
+    };
+    const index = mode.resources.findIndex(item => item.id === id);
+    if (index >= 0) mode.resources[index] = resource;
+    else mode.resources.push(resource);
+    resetTransportResourceForm();
+    save();
+    toast('Véhicule / appareil enregistré.', 'success');
+  });
+  on('cancelTransportResourceEdit', 'click', resetTransportResourceForm);
+
+  on('transportServiceForm', 'submit', e => {
+    e.preventDefault();
+    if (!activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const id = document.getElementById('transportServiceId').value || 'service_' + Date.now();
+    const service = {
+      id,
+      sector: document.getElementById('transportServiceSector').value.trim(),
+      name: document.getElementById('transportServiceName').value.trim(),
+      route: document.getElementById('transportServiceRoute').value.trim(),
+      start: document.getElementById('transportServiceStart').value,
+      end: document.getElementById('transportServiceEnd').value,
+      color: '#2764e7'
+    };
+    if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
+    const index = mode.services.findIndex(item => item.id === id);
+    if (index >= 0) mode.services[index] = service;
+    else mode.services.push(service);
+    resetTransportServiceForm();
+    save();
+    toast('Service préprogrammé enregistré.', 'success');
+  });
+  on('cancelTransportServiceEdit', 'click', resetTransportServiceForm);
+
+  on('transportTripForm', 'submit', e => {
+    e.preventDefault();
+    if (!activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const date = document.getElementById('transportTripDate').value;
+    const resourceId = document.getElementById('transportTripResource').value;
+    const start = document.getElementById('transportTripStart').value;
+    const end = document.getElementById('transportTripEnd').value;
+    if (!date || !mode.resources.some(resource => resource.id === resourceId) || !start || !end || end <= start) {
+      return toast('Vérifiez la date, le véhicule / appareil et les horaires.', 'error');
+    }
+    mode.trips.push({
+      id: 'trip_' + Date.now(),
+      resourceId,
+      date,
+      name: document.getElementById('transportTripName').value.trim(),
+      route: document.getElementById('transportTripRoute').value.trim(),
+      start,
+      end,
+      color: '#2764e7',
+      status: 'Prévu'
+    });
+    const resource = mode.resources.find(item => item.id === resourceId);
+    transportWeekAnchor = new Date(date + 'T12:00:00');
+    document.getElementById('transportDepotFilter').value = resource.depot;
+    renderTransportPlanning();
+    document.getElementById('transportResourceFilter').value = resourceId;
+    const form = document.getElementById('transportTripForm');
+    form.reset();
+    document.getElementById('transportTripDate').value = date;
+    document.getElementById('transportTripResource').value = resourceId;
+    document.getElementById('transportTripStart').value = '08:00';
+    document.getElementById('transportTripEnd').value = '12:00';
+    document.getElementById('transportTripPanel').classList.add('hidden');
+    document.getElementById('toggleTransportTrip').setAttribute('aria-expanded', 'false');
+    document.getElementById('toggleTransportTrip').textContent = '+';
+    save();
+    toast('Mission ponctuelle ajoutée au planning.', 'success');
+  });
+
+  on('transportTripEditForm', 'submit', e => {
+    e.preventDefault();
+    if (!activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const id = document.getElementById('editTransportTripId').value;
+    const trip = mode.trips.find(item => item.id === id);
+    const date = document.getElementById('editTransportTripDate').value;
+    const resourceId = document.getElementById('editTransportTripResource').value;
+    const start = document.getElementById('editTransportTripStart').value;
+    const end = document.getElementById('editTransportTripEnd').value;
+    if (!trip || !date || !mode.resources.some(resource => resource.id === resourceId) || end <= start) {
+      return toast('Vérifiez la date, le véhicule / appareil et les horaires.', 'error');
+    }
+    trip.date = date;
+    trip.resourceId = resourceId;
+    trip.name = document.getElementById('editTransportTripName').value.trim();
+    trip.route = document.getElementById('editTransportTripRoute').value.trim();
+    trip.start = start;
+    trip.end = end;
+    transportWeekAnchor = new Date(date + 'T12:00:00');
+    closeTransportTripModal();
+    save();
+    toast('Mission mise à jour.', 'success');
+  });
+  on('closeTransportTripModal', 'click', closeTransportTripModal);
+  on('cancelTransportTripModal', 'click', closeTransportTripModal);
+  on('deleteTransportTrip', 'click', () => {
+    if (!activeMode || !canEdit()) return;
+    const mode = getTransportData();
+    const id = document.getElementById('editTransportTripId').value;
+    mode.trips = mode.trips.filter(trip => trip.id !== id);
+    closeTransportTripModal();
+    save();
+    toast('Mission supprimée.');
+  });
+
   window.deleteMaint = function (id) {
     if (!canEdit()) return;
     data.maintenances = data.maintenances.filter(x => x.id !== id);
@@ -1472,12 +2095,15 @@
       const parsed = JSON.parse(await f.text());
       if (!Array.isArray(parsed.vehicles) || !Array.isArray(parsed.trips)) throw new Error('Format invalide');
       data = {
+        ...seedData(),
         settings: parsed.settings || data.settings,
         vehicles: parsed.vehicles,
         services: Array.isArray(parsed.services) ? parsed.services : [],
         maintenances: Array.isArray(parsed.maintenances) ? parsed.maintenances : [],
-        trips: parsed.trips
+        trips: parsed.trips,
+        transportModes: parsed.transportModes || data.transportModes
       };
+      normalizeTransportModes();
       save();
       toast('Sauvegarde importée.', 'success');
     } catch (err) {
@@ -1493,9 +2119,29 @@
     renderVehicles();
     renderSettings();
     applyPermissions();
+    if (activeMode && activeMode !== 'bus') renderTransportMode();
   }
 
   // Démarrage
+  document.querySelectorAll('.mode-card').forEach(button => {
+    button.addEventListener('click', () => button.dataset.mode === 'bus' ? openBusMode() : openTransportMode(button.dataset.mode));
+  });
+  document.querySelectorAll('[data-transport-tab]').forEach(button => {
+    button.addEventListener('click', () => showTransportTab(button.dataset.transportTab));
+  });
+  on('chooseModeBtn', 'click', showModeChooser);
+  on('backToModes', 'click', showModeChooser);
+  on('transportDepotFilter', 'change', renderTransportPlanning);
+  on('transportResourceFilter', 'change', renderTransportPlanning);
+  on('toggleTransportTrip', 'click', () => {
+    const panel = document.getElementById('transportTripPanel');
+    const button = document.getElementById('toggleTransportTrip');
+    const expanded = panel.classList.toggle('hidden') === false;
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? '−' : '+';
+    button.title = expanded ? 'Masquer le formulaire' : 'Ajouter une mission ponctuelle';
+    if (expanded) document.getElementById('transportTripDate').focus();
+  });
   on('depotFilter', 'change', renderPlanning);
   on('planningVehicleFilter', 'change', renderPlanning);
   on('vehicleDepotFilter', 'change', renderVehicles);
