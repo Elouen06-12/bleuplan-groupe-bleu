@@ -8,6 +8,8 @@ Chaque service Train, Bateau ou Avion peut aussi contenir un PDF (4 Mo maximum).
 
 Dans le planning Bus, le champ facultatif **Groupe de lignes** permet de réunir des services séparés sous un même intitulé. Par exemple, renseigne `Service combiné M1 S3 + M2 S2` pour chacune des deux lignes. Elles restent indépendantes et peuvent être affectées à des véhicules différents.
 
+L’état du parc Bus est calculé pour aujourd’hui : une maintenance ou indisponibilité datée est prioritaire, puis une mission planifiée indique **En service**. Les périodes dont la date de fin est passée sont masquées de la liste des maintenances et ne changent plus l’état du véhicule.
+
 ## Première configuration
 
 1. Dans Supabase, ouvre **SQL Editor**, colle le contenu de [`supabase-setup.sql`](supabase-setup.sql), puis clique **Run**.

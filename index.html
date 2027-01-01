@@ -726,7 +726,7 @@
             <div class="field"><label for="vBrand">Marque</label><input id="vBrand" placeholder="Ex. Mercedes-Benz"></div>
             <div class="field"><label for="vModel">Modèle</label><input id="vModel" placeholder="Ex. Citaro C2"></div>
             <div class="field"><label for="vDepot">Dépôt *</label><input id="vDepot" required placeholder="Ex. Dépôt Nord"></div>
-            <div class="field"><label for="vStatus">État</label><select id="vStatus"><option>Disponible</option><option>En service</option><option>Maintenance</option><option>Indisponible</option></select></div>
+            <div class="field"><label for="vStatus">État hors planning</label><select id="vStatus"><option>Disponible</option><option>Indisponible</option></select><span class="subtle">« En service » et « Maintenance » sont calculés automatiquement selon les missions et les dates de maintenance.</span></div>
             <div class="field"><label for="vNotes">Observations</label><input id="vNotes" placeholder="Clim, PMR, remarques…"></div>
           </div>
           <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le véhicule</button></div>
@@ -1206,6 +1206,21 @@
     return `${String(Math.floor(m / 60)).padStart(2, '0')}h${String(m % 60).padStart(2, '0')}`;
   }
 
+  function getActiveVehicleMaintenance(vehicleId, date = todayISO()) {
+    return data.maintenances.find(item => item.vehicleId === vehicleId && item.start <= date && item.end >= date) || null;
+  }
+
+  function getVehicleStatus(vehicle, date = todayISO()) {
+    const maintenance = getActiveVehicleMaintenance(vehicle.id, date);
+    if (maintenance) return maintenance.type;
+    if (data.trips.some(trip => trip.vehicleId === vehicle.id && trip.date === date && trip.status !== 'Annulé')) return 'En service';
+    return vehicle.status === 'Indisponible' ? 'Indisponible' : 'Disponible';
+  }
+
+  function statusClass(status) {
+    return status === 'Disponible' ? 'dispo' : status === 'En service' ? 'service' : status === 'Maintenance' ? 'maintenance' : 'indispo';
+  }
+
   function computeDurations(start, end, breaks = []) {
     const span = Math.max(0, toMin(end) - toMin(start));
     const pause = (breaks || []).reduce((acc, b) => acc + Math.max(0, toMin(b.end) - toMin(b.start)), 0);
@@ -1392,9 +1407,9 @@
   // Dashboard
   function renderDashboard() {
     document.getElementById('statTotal').textContent = data.vehicles.length;
-    document.getElementById('statAvailable').textContent = data.vehicles.filter(v => v.status === 'Disponible').length;
+    document.getElementById('statAvailable').textContent = data.vehicles.filter(v => getVehicleStatus(v) === 'Disponible').length;
     document.getElementById('statService').textContent = data.trips.filter(t => t.date === todayISO() && t.status !== 'Annulé').length;
-    document.getElementById('statDown').textContent = data.maintenances.length;
+    document.getElementById('statDown').textContent = data.maintenances.filter(m => m.start <= todayISO() && m.end >= todayISO()).length;
 
     const upcoming = data.trips
       .filter(t => t.date >= todayISO() && t.status !== 'Annulé')
@@ -1413,8 +1428,8 @@
     document.getElementById('recentVehicles').innerHTML = data.vehicles.length
       ? `<div class="tablewrap"><table><thead><tr><th>Parc</th><th>Modèle</th><th>Dépôt</th><th>État</th></tr></thead><tbody>${
           data.vehicles.map(v => {
-            const cl = v.status === 'Disponible' ? 'dispo' : v.status === 'En service' ? 'service' : v.status === 'Maintenance' ? 'maintenance' : 'indispo';
-            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${cl}">${esc(v.status)}</span></td></tr>`;
+            const status = getVehicleStatus(v);
+            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${statusClass(status)}">${esc(status)}</span></td></tr>`;
           }).join('')
         }</tbody></table></div>`
       : '<div class="empty">Aucun véhicule.</div>';
@@ -2090,7 +2105,7 @@
     document.getElementById('vBrand').value = v.brand || '';
     document.getElementById('vModel').value = v.model || '';
     document.getElementById('vDepot').value = v.depot || '';
-    document.getElementById('vStatus').value = v.status || 'Disponible';
+    document.getElementById('vStatus').value = v.status === 'Indisponible' ? 'Indisponible' : 'Disponible';
     document.getElementById('vNotes').value = v.notes || '';
     document.getElementById('vehicleFormTitle').textContent = 'Modifier le véhicule';
     document.getElementById('cancelVehicleEdit').classList.remove('hidden');
@@ -2352,8 +2367,8 @@
     document.getElementById('vehicleTable').innerHTML = vs.length
       ? `<div class="tablewrap"><table><thead><tr><th>Parc</th><th>Modèle</th><th>Dépôt</th><th>État</th><th>Actions</th></tr></thead><tbody>${
           vs.map(v => {
-            const cl = v.status === 'Disponible' ? 'dispo' : v.status === 'En service' ? 'service' : v.status === 'Maintenance' ? 'maintenance' : 'indispo';
-            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${cl}">${esc(v.status)}</span></td><td><div class="actions"><button type="button" class="secondary sm" onclick="editVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div></td></tr>`;
+            const status = getVehicleStatus(v);
+            return `<tr><td><b>${esc(v.fleet)}</b></td><td>${esc((v.brand + ' ' + v.model).trim())}</td><td>${esc(v.depot)}</td><td><span class="pill ${statusClass(status)}">${esc(status)}</span></td><td><div class="actions"><button type="button" class="secondary sm" onclick="editVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteVehicle('${v.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div></td></tr>`;
           }).join('')
         }</tbody></table></div>`
       : '<div class="empty">Aucun véhicule.</div>';
@@ -2367,14 +2382,15 @@
     oneOffVehicle.innerHTML = data.vehicles.map(v => `<option value="${v.id}">${esc(v.fleet)} — ${esc(v.depot)}</option>`).join('');
     if (data.vehicles.some(v => v.id === previousOneOffVehicle)) oneOffVehicle.value = previousOneOffVehicle;
 
-    document.getElementById('maintTable').innerHTML = data.maintenances.length
+    const visibleMaintenances = data.maintenances.filter(m => m.end >= todayISO());
+    document.getElementById('maintTable').innerHTML = visibleMaintenances.length
       ? `<div class="tablewrap"><table><thead><tr><th>Véhicule</th><th>Type</th><th>Motif</th><th>Période</th><th>Action</th></tr></thead><tbody>${
-          data.maintenances.map(m => {
+          visibleMaintenances.map(m => {
             const v = data.vehicles.find(x => x.id === m.vehicleId);
             return `<tr><td><b>${esc(v ? v.fleet : '—')}</b></td><td><span class="pill ${m.type === 'Indisponible' ? 'indispo' : 'maintenance'}">${esc(m.type)}</span></td><td>${esc(m.label)}</td><td>${formatDateFR(m.start)} → ${formatDateFR(m.end)}</td><td><button type="button" class="danger sm" onclick="deleteMaint('${m.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></td></tr>`;
           }).join('')
         }</tbody></table></div>`
-      : '<div class="empty">Aucune période de maintenance.</div>';
+      : '<div class="empty">Aucune période en cours ou à venir.</div>';
   }
 
   on('settingsForm', 'submit', e => {
