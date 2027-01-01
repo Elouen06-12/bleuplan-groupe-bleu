@@ -337,8 +337,21 @@
   .service-calendar-weekday { padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 750; }
   .service-calendar-day { min-height: 36px; padding: 6px 2px; background: #fff; border: 1px solid var(--line); color: var(--text); }
   .service-calendar-day.selected { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .service-calendar-day.exception { outline: 2px solid #f59e0b; outline-offset: 1px; }
   .service-calendar-day.empty { min-height: 36px; padding: 0; border: 0; background: transparent; }
   .service-calendar-summary { margin-top: 9px; }
+  .service-weekdays { display: flex; flex-wrap: wrap; gap: 7px; }
+  .service-weekday { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12px; }
+  .service-weekday input { width: auto; margin: 0; }
+  .service-group-card { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; background: #fff; }
+  .service-group-card summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; background: #f8fafc; color: var(--navy); font-weight: 750; cursor: pointer; }
+  .service-group-card summary .subtle { font-weight: 500; }
+  .service-group-content { padding: 4px 14px 12px; }
+  .service-group-service { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .service-group-service:last-child { border-bottom: 0; }
+  .service-group-form-list { display: grid; gap: 7px; max-height: 250px; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #f8fafc; }
+  .service-group-option { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+  .service-group-option input { width: auto; margin: 0; }
   .service-document-box { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #f8fafc; }
   .service-document-viewer { width: 100%; height: min(60vh, 620px); margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 
@@ -664,15 +677,21 @@
     <section id="services" class="hidden">
       <div class="panel">
         <div class="panelhead">
-          <h2 id="serviceFormTitle">Créer un service journalier préprogrammé</h2>
-          <button type="button" class="secondary hidden" id="cancelServiceEdit" onclick="resetServiceForm()">Annuler</button>
+          <h2>Gestion des services</h2>
+          <div class="actions">
+            <button type="button" class="primary" id="toggleNewBusService" aria-expanded="false">+ Nouveau service</button>
+            <button type="button" class="secondary" id="toggleBusServiceGroup" aria-expanded="false">+ Groupage</button>
+          </div>
         </div>
-        <form id="serviceForm">
+        <form id="serviceForm" class="hidden">
           <input type="hidden" id="serviceId">
+          <div class="panelhead">
+            <h3 id="serviceFormTitle" style="margin:0">Créer un service journalier préprogrammé</h3>
+            <button type="button" class="secondary sm hidden" id="cancelServiceEdit">Annuler</button>
+          </div>
           <div class="formgrid">
             <div class="field"><label for="srvSector">Secteur *</label><input id="srvSector" required placeholder="Ex. Littoral"></div>
             <div class="field"><label for="srvName">Nom du service *</label><input id="srvName" required placeholder="Ex. Service 01 — Journée"></div>
-            <div class="field"><label for="srvGroupName">Groupe de lignes (facultatif)</label><input id="srvGroupName" placeholder="Ex. Service combiné M1 S3 + M2 S2"><span class="subtle">Pour réunir plusieurs lignes, indique le même groupe pour chacune. Elles resteront plaçables séparément.</span></div>
             <div class="field"><label for="srvRoute">Itinéraire / destination *</label><input id="srvRoute" required placeholder="Ex. Gare ↔ Port ↔ Centre"></div>
             <div class="field"><label for="srvStart">Heure début *</label><input id="srvStart" type="time" required value="06:00" onchange="updateServiceSummary()"></div>
             <div class="field"><label for="srvEnd">Heure fin *</label><input id="srvEnd" type="time" required value="21:00" onchange="updateServiceSummary()"></div>
@@ -684,10 +703,19 @@
             </div>
           </div>
 
-          <div class="field" style="margin-top:14px">
-            <label>Dates où ce service fonctionne</label>
-            <p class="subtle" style="margin:0 0 8px">Clique sur les dates disponibles. Si tu n’en coches aucune, le service reste disponible tous les jours.</p>
-            <div id="busServiceCalendar" class="service-calendar"></div>
+          <div class="actions" style="margin-top:14px">
+            <button type="button" class="secondary" id="toggleBusServiceSchedule" aria-expanded="false">⚙ Paramètres du service</button>
+          </div>
+          <div id="busServiceScheduleSettings" class="service-document-box hidden">
+            <div class="field">
+              <label>Jours habituels de fonctionnement</label>
+              <div id="busServiceWeekdays" class="service-weekdays"></div>
+            </div>
+            <div class="field" style="margin-top:14px">
+              <label>Exceptions par date</label>
+              <p class="subtle" style="margin:0 0 8px">Les jours cochés sont les jours habituels. Clique une date pour inverser son fonctionnement; reclique pour revenir à la règle habituelle.</p>
+              <div id="busServiceCalendar" class="service-calendar"></div>
+            </div>
           </div>
 
           <div style="margin-top:14px">
@@ -703,6 +731,23 @@
             <button type="submit" class="primary">Enregistrer le service</button>
           </div>
         </form>
+
+        <form id="busServiceGroupForm" class="service-document-box hidden">
+          <div class="panelhead">
+            <h3 id="busServiceGroupFormTitle" style="margin:0">Créer un groupage</h3>
+            <button type="button" class="secondary sm" id="cancelBusServiceGroup">Annuler</button>
+          </div>
+          <input id="busServiceGroupId" type="hidden">
+          <div class="formgrid">
+            <div class="field"><label for="busServiceGroupSector">Secteur du groupe *</label><input id="busServiceGroupSector" required placeholder="Ex. Interurbain"></div>
+            <div class="field"><label for="busServiceGroupName">Nom du groupage *</label><input id="busServiceGroupName" required placeholder="Ex. Relais centre-ville"></div>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label>Services à réunir</label>
+            <div id="busServiceGroupOptions" class="service-group-form-list"></div>
+          </div>
+          <div class="actions" style="margin-top:12px"><button type="submit" class="primary">Enregistrer le groupage</button></div>
+        </form>
       </div>
 
       <div class="panel">
@@ -715,6 +760,7 @@
             <input class="search" id="servicesSearch" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service">
           </div>
         </div>
+        <div id="busServiceGroupsList"></div>
         <div id="servicesTable"></div>
       </div>
     </section>
@@ -1011,6 +1057,7 @@
         { id: 's4', sector: 'Périphérie', name: 'Service 04 — Zone', route: 'Parc Expo ↔ ZAC Est', start: '07:00', end: '19:30', color: '#b96b12', breaks: [{ start: '12:30', end: '13:30' }] },
         { id: 's5', sector: 'Centre', name: 'Service 05 — Soirée', route: 'Gare ↔ Université', start: '08:00', end: '22:00', color: '#7c3aed', breaks: [{ start: '13:30', end: '15:00' }] }
       ],
+      serviceGroups: [],
       maintenances: [
         { id: 'm1', vehicleId: 'v3', type: 'Maintenance', label: 'Révision freins & pneus', start: shift(-1), end: shift(2) },
         { id: 'm2', vehicleId: 'v6', type: 'Indisponible', label: 'Immobilisation atelier', start: shift(0), end: shift(4) }
@@ -1036,7 +1083,8 @@
   let transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
   let transportServiceDates = [];
   let busServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
-  let busServiceDates = [];
+  let busServiceWeekdays = [1, 2, 3, 4, 5, 6, 0];
+  let busServiceDateOverrides = {};
   let transportServiceDocument = null;
   let transportTripDocumentUrl = null;
   let toastTimer = null;
@@ -1129,6 +1177,44 @@
     return '';
   }
 
+  function getBusServiceSchedule(service) {
+    if (Array.isArray(service.availableWeekdays)) {
+      return {
+        weekdays: [...new Set(service.availableWeekdays.filter(day => Number.isInteger(day) && day >= 0 && day <= 6))],
+        overrides: service.dateOverrides && typeof service.dateOverrides === 'object' && !Array.isArray(service.dateOverrides)
+          ? { ...service.dateOverrides }
+          : {}
+      };
+    }
+    if (Array.isArray(service.availableDates) && service.availableDates.length) {
+      return { weekdays: [], overrides: Object.fromEntries(service.availableDates.map(date => [date, true])) };
+    }
+    return { weekdays: [1, 2, 3, 4, 5, 6, 0], overrides: {} };
+  }
+
+  function isBusServiceAvailable(service, date) {
+    const schedule = getBusServiceSchedule(service);
+    if (Object.prototype.hasOwnProperty.call(schedule.overrides, date)) return schedule.overrides[date] === true;
+    return schedule.weekdays.includes(new Date(`${date}T12:00:00`).getDay());
+  }
+
+  function renderBusServiceWeekdays() {
+    const container = document.getElementById('busServiceWeekdays');
+    if (!container) return;
+    const weekdays = [
+      { value: 1, label: 'Lundi' },
+      { value: 2, label: 'Mardi' },
+      { value: 3, label: 'Mercredi' },
+      { value: 4, label: 'Jeudi' },
+      { value: 5, label: 'Vendredi' },
+      { value: 6, label: 'Samedi' },
+      { value: 0, label: 'Dimanche' }
+    ];
+    container.innerHTML = weekdays.map(day =>
+      `<label class="service-weekday"><input type="checkbox" data-service-weekday="${day.value}" ${busServiceWeekdays.includes(day.value) ? 'checked' : ''} ${canEdit() ? '' : 'disabled'}>${day.label}</label>`
+    ).join('');
+  }
+
   function renderBusServiceCalendar() {
     const calendar = document.getElementById('busServiceCalendar');
     if (!calendar) return;
@@ -1143,29 +1229,34 @@
     const days = Array.from({ length: daysInMonth }, (_, index) => {
       const dayNumber = index + 1;
       const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
-      const selected = busServiceDates.includes(date);
-      return `<button type="button" class="service-calendar-day ${selected ? 'selected' : ''}" data-bus-service-date="${date}" aria-pressed="${selected}" aria-label="${formatDateFR(date)}">${dayNumber}</button>`;
+      const available = busServiceDateOverrides[date] ?? busServiceWeekdays.includes(new Date(`${date}T12:00:00`).getDay());
+      const isException = Object.prototype.hasOwnProperty.call(busServiceDateOverrides, date);
+      return `<button type="button" class="service-calendar-day ${available ? 'selected' : ''} ${isException ? 'exception' : ''}" data-bus-service-date="${date}" aria-pressed="${available}" aria-label="${formatDateFR(date)}${isException ? ', exception' : ''}" ${canEdit() ? '' : 'disabled'}>${dayNumber}</button>`;
     }).join('');
-    const selectedSummary = busServiceDates.length
-      ? `${busServiceDates.length} date${busServiceDates.length === 1 ? '' : 's'} cochée${busServiceDates.length === 1 ? '' : 's'}`
-      : 'Aucune date cochée : disponible tous les jours.';
+    const exceptionCount = Object.keys(busServiceDateOverrides).length;
+    const selectedSummary = exceptionCount
+      ? `${exceptionCount} exception${exceptionCount === 1 ? '' : 's'} datée${exceptionCount === 1 ? '' : 's'} · bouton encadré = exception`
+      : 'Aucune exception : les jours habituels s’appliquent.';
     calendar.innerHTML = `<div class="service-calendar-head">
-        <button type="button" class="secondary sm" data-bus-calendar-shift="-1" aria-label="Mois précédent">←</button>
+        <button type="button" class="secondary sm" data-bus-calendar-shift="-1" aria-label="Mois précédent" ${canEdit() ? '' : 'disabled'}>←</button>
         <strong>${esc(monthLabel)}</strong>
-        <button type="button" class="secondary sm" data-bus-calendar-shift="1" aria-label="Mois suivant">→</button>
+        <button type="button" class="secondary sm" data-bus-calendar-shift="1" aria-label="Mois suivant" ${canEdit() ? '' : 'disabled'}>→</button>
       </div>
       <div class="service-calendar-grid">${weekdayLabels.map(day => `<span class="service-calendar-weekday">${day}</span>`).join('')}${blanks}${days}</div>
       <div class="service-calendar-summary subtle" aria-live="polite">${selectedSummary}</div>`;
   }
 
   function getBusServicePlacementIssue(service, date, ignoredTripId = '') {
-    if (Array.isArray(service.availableDates) && service.availableDates.length && !service.availableDates.includes(date)) {
+    if (!isBusServiceAvailable(service, date)) {
       return `Le service « ${service.name} » n’est pas prévu le ${formatDateFR(date)}.`;
     }
     const limit = Number(service.maxPerDay);
     const ignoredTrip = ignoredTripId && data.trips.find(trip => trip.id === ignoredTripId);
     if (Number.isInteger(limit) && limit > 0 && (!ignoredTrip || ignoredTrip.date !== date)) {
-      const count = data.trips.filter(trip => trip.serviceId === service.id && trip.date === date && trip.status !== 'Annulé' && trip.id !== ignoredTripId).length;
+      const count = data.trips.filter(trip =>
+        (trip.serviceId === service.id || (!trip.serviceId && trip.name === service.name)) &&
+        trip.date === date && trip.status !== 'Annulé' && trip.id !== ignoredTripId
+      ).length;
       if (count >= limit) return `La limite de ${limit} affectation${limit > 1 ? 's' : ''} par jour est atteinte pour « ${service.name} ».`;
     }
     return '';
@@ -1174,10 +1265,53 @@
   function getBusServiceAvailabilityLabel(service) {
     const limit = Number(service.maxPerDay);
     const frequency = Number.isInteger(limit) && limit > 0 ? `${limit}× max/jour` : 'Sans limite/jour';
-    const dates = Array.isArray(service.availableDates) && service.availableDates.length
-      ? `${service.availableDates.length} date${service.availableDates.length === 1 ? '' : 's'} cochée${service.availableDates.length === 1 ? '' : 's'}`
-      : 'Tous les jours';
-    return `${frequency} · ${dates}`;
+    const schedule = getBusServiceSchedule(service);
+    const weekdayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+    const weekdays = schedule.weekdays.length === 7 ? 'Tous les jours' : schedule.weekdays.length
+      ? schedule.weekdays.map(day => weekdayNames[day]).join(', ')
+      : 'Aucun jour habituel';
+    const exceptions = Object.keys(schedule.overrides).length;
+    return `${frequency} · ${weekdays}${exceptions ? ` · ${exceptions} exception${exceptions === 1 ? '' : 's'}` : ''}`;
+  }
+
+  function normalizeBusServiceGroups() {
+    if (!Array.isArray(data.serviceGroups)) data.serviceGroups = [];
+    for (const service of data.services) {
+      if (!service.groupName || service.groupId) continue;
+      let group = data.serviceGroups.find(item => item.name === service.groupName);
+      if (!group) {
+        group = { id: 'group_' + Date.now() + '_' + data.serviceGroups.length, name: service.groupName, sector: service.sector, serviceIds: [] };
+        data.serviceGroups.push(group);
+      }
+      if (!Array.isArray(group.serviceIds)) group.serviceIds = [];
+      if (!group.serviceIds.includes(service.id)) group.serviceIds.push(service.id);
+      service.groupId = group.id;
+    }
+    data.serviceGroups = data.serviceGroups.map(group => ({
+      ...group,
+      serviceIds: [...new Set((Array.isArray(group.serviceIds) ? group.serviceIds : []).filter(id => data.services.some(service => service.id === id)))]
+    })).filter(group => group.serviceIds.length);
+    for (const service of data.services) {
+      if (service.groupId) {
+        const group = data.serviceGroups.find(item => item.id === service.groupId);
+        service.groupName = group ? group.name : '';
+      } else {
+        service.groupName = '';
+      }
+    }
+  }
+
+  function renderBusServiceGroupOptions(selectedIds = []) {
+    const sector = document.getElementById('busServiceGroupSector').value.trim().toLocaleLowerCase('fr');
+    const options = data.services.filter(service => !sector || service.sector.trim().toLocaleLowerCase('fr') === sector);
+    document.getElementById('busServiceGroupOptions').innerHTML = options.length
+      ? options.map(service => {
+          const checked = selectedIds.includes(service.id);
+          const group = data.serviceGroups.find(item => item.serviceIds.includes(service.id));
+          const groupHint = group && group.id !== document.getElementById('busServiceGroupId').value ? ` · déjà dans « ${esc(group.name)} »` : '';
+          return `<label class="service-group-option"><input type="checkbox" name="busServiceGroupService" value="${esc(service.id)}" ${checked ? 'checked' : ''} ${canEdit() ? '' : 'disabled'}><span><b>${esc(service.name)}</b><span class="subtle"> · ${esc(service.sector)} · ${esc(service.start)}–${esc(service.end)}${groupHint}</span></span></label>`;
+        }).join('')
+      : '<div class="subtle">Aucun service dans ce secteur. Choisis un secteur existant ou vérifie ses services.</div>';
   }
 
   function normalizeTransportModes() {
@@ -1247,6 +1381,7 @@
       if (saveError) throw saveError;
     }
     normalizeTransportModes();
+    normalizeBusServiceGroups();
     document.getElementById('saveStatus').textContent = 'Données synchronisées automatiquement entre vos ordinateurs.';
     showApp();
   }
@@ -1317,7 +1452,7 @@
       showTab('dashboard');
     }
 
-    ['serviceForm', 'vehicleForm', 'maintForm', 'tripEditForm', 'transportResourceForm', 'transportServiceForm', 'transportTripForm', 'transportTripEditForm'].forEach(id => {
+    ['serviceForm', 'busServiceGroupForm', 'vehicleForm', 'maintForm', 'tripEditForm', 'transportResourceForm', 'transportServiceForm', 'transportTripForm', 'transportTripEditForm'].forEach(id => {
       const f = document.getElementById(id);
       if (!f) return;
       f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn, #removeTransportServiceDocument').forEach(el => {
@@ -1461,6 +1596,7 @@
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
     if (id === 'planning') renderPlanning();
     if (id === 'services') {
+      normalizeBusServiceGroups();
       renderServices();
       renderBusServiceCalendar();
     }
@@ -1823,11 +1959,17 @@
     document.getElementById('serviceId').value = '';
     document.getElementById('srvStart').value = '06:00';
     document.getElementById('srvEnd').value = '21:00';
-    document.getElementById('srvGroupName').value = '';
     document.getElementById('srvMaxPerDay').value = '';
-    busServiceDates = [];
+    busServiceWeekdays = [1, 2, 3, 4, 5, 6, 0];
+    busServiceDateOverrides = {};
     busServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
+    renderBusServiceWeekdays();
     renderBusServiceCalendar();
+    document.getElementById('busServiceScheduleSettings').classList.add('hidden');
+    document.getElementById('toggleBusServiceSchedule').setAttribute('aria-expanded', 'false');
+    document.getElementById('serviceForm').classList.add('hidden');
+    document.getElementById('toggleNewBusService').setAttribute('aria-expanded', 'false');
+    document.getElementById('toggleNewBusService').textContent = '+ Nouveau service';
     document.getElementById('srvColor').value = '#2764e7';
     document.getElementById('srvBreaksList').innerHTML = '';
     document.getElementById('serviceFormTitle').textContent = 'Créer un service journalier préprogrammé';
@@ -1844,12 +1986,12 @@
       id,
       sector: document.getElementById('srvSector').value.trim(),
       name: document.getElementById('srvName').value.trim(),
-      groupName: document.getElementById('srvGroupName').value.trim(),
       route: document.getElementById('srvRoute').value.trim(),
       maxPerDay: document.getElementById('srvMaxPerDay').value
         ? Number(document.getElementById('srvMaxPerDay').value)
         : null,
-      availableDates: [...new Set(busServiceDates)].sort(),
+      availableWeekdays: [...new Set(busServiceWeekdays)].sort((a, b) => a - b),
+      dateOverrides: { ...busServiceDateOverrides },
       start: document.getElementById('srvStart').value,
       end: document.getElementById('srvEnd').value,
       color: document.getElementById('srvColor').value,
@@ -1860,27 +2002,131 @@
     }
     const idx = data.services.findIndex(x => x.id === id);
     if (idx >= 0) data.services[idx] = srv; else data.services.push(srv);
+    normalizeBusServiceGroups();
     resetServiceForm();
     save();
     toast('Service préprogrammé enregistré.', 'success');
   });
-
+  on('toggleNewBusService', 'click', e => {
+    const form = document.getElementById('serviceForm');
+    const expanded = form.classList.contains('hidden');
+    if (expanded) {
+      resetServiceForm();
+      form.classList.remove('hidden');
+      e.currentTarget.textContent = '− Fermer le formulaire';
+      e.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('srvSector').focus();
+    } else {
+      resetServiceForm();
+    }
+  });
+  on('toggleBusServiceSchedule', 'click', e => {
+    const settings = document.getElementById('busServiceScheduleSettings');
+    const expanded = settings.classList.toggle('hidden') === false;
+    e.currentTarget.setAttribute('aria-expanded', String(expanded));
+    if (expanded) {
+      renderBusServiceWeekdays();
+      renderBusServiceCalendar();
+    }
+  });
+  on('toggleBusServiceGroup', 'click', e => {
+    const form = document.getElementById('busServiceGroupForm');
+    const expanded = form.classList.contains('hidden');
+    if (expanded) {
+      resetBusServiceGroupForm();
+      form.classList.remove('hidden');
+      e.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('busServiceGroupSector').focus();
+    } else {
+      resetBusServiceGroupForm();
+    }
+  });
+  on('cancelBusServiceGroup', 'click', resetBusServiceGroupForm);
+  on('busServiceGroupSector', 'input', () => {
+    const selected = [...document.querySelectorAll('input[name="busServiceGroupService"]:checked')].map(input => input.value);
+    renderBusServiceGroupOptions(selected);
+  });
+  on('busServiceGroupForm', 'submit', e => {
+    e.preventDefault();
+    if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
+    const sector = document.getElementById('busServiceGroupSector').value.trim();
+    const name = document.getElementById('busServiceGroupName').value.trim();
+    const selectedIds = [...document.querySelectorAll('input[name="busServiceGroupService"]:checked')].map(input => input.value);
+    if (!selectedIds.length) return toast('Sélectionne au moins un service à réunir.', 'error');
+    if (selectedIds.some(id => {
+      const service = data.services.find(item => item.id === id);
+      return !service || service.sector.trim().toLocaleLowerCase('fr') !== sector.toLocaleLowerCase('fr');
+    })) {
+      return toast('Les services sélectionnés doivent appartenir au secteur du groupage.', 'error');
+    }
+    const currentId = document.getElementById('busServiceGroupId').value;
+    let group = data.serviceGroups.find(item => item.id === currentId);
+    if (!group) {
+      group = { id: 'group_' + Date.now(), name, sector, serviceIds: [] };
+      data.serviceGroups.push(group);
+    }
+    const previousServiceIds = [...group.serviceIds];
+    const previousGroupName = group.name;
+    for (const service of data.services) {
+      if (service.groupId === group.id && !selectedIds.includes(service.id)) {
+        delete service.groupId;
+        delete service.groupName;
+      }
+    }
+    for (const otherGroup of data.serviceGroups) {
+      if (otherGroup.id !== group.id) otherGroup.serviceIds = otherGroup.serviceIds.filter(id => !selectedIds.includes(id));
+    }
+    group.name = name;
+    group.sector = sector;
+    group.serviceIds = selectedIds;
+    for (const id of selectedIds) {
+      const service = data.services.find(item => item.id === id);
+      service.groupId = group.id;
+      service.groupName = name;
+    }
+    for (const trip of data.trips) {
+      const belongsToSelectedService = selectedIds.some(id => {
+        const service = data.services.find(item => item.id === id);
+        return trip.serviceId === id || (!trip.serviceId && service?.name === trip.name);
+      });
+      if (belongsToSelectedService) {
+        trip.groupName = name;
+      } else if (trip.groupName === previousGroupName && previousServiceIds.some(id => {
+        const service = data.services.find(item => item.id === id);
+        return trip.serviceId === id || (!trip.serviceId && service?.name === trip.name);
+      })) {
+        delete trip.groupName;
+      }
+    }
+    normalizeBusServiceGroups();
+    resetBusServiceGroupForm();
+    save();
+    renderAll();
+    toast('Groupage enregistré.', 'success');
+  });
   window.editService = function (id) {
     if (!canEdit()) return;
     const s = data.services.find(x => x.id === id);
     if (!s) return;
     showTab('services');
+    document.getElementById('serviceForm').classList.remove('hidden');
+    document.getElementById('toggleNewBusService').setAttribute('aria-expanded', 'true');
+    document.getElementById('toggleNewBusService').textContent = '− Fermer le formulaire';
     document.getElementById('serviceId').value = s.id;
     document.getElementById('srvSector').value = s.sector;
     document.getElementById('srvName').value = s.name;
-    document.getElementById('srvGroupName').value = s.groupName || '';
     document.getElementById('srvRoute').value = s.route || '';
     document.getElementById('srvMaxPerDay').value = Number.isInteger(Number(s.maxPerDay)) && Number(s.maxPerDay) > 0 ? s.maxPerDay : '';
-    busServiceDates = Array.isArray(s.availableDates) ? [...new Set(s.availableDates)] : [];
-    busServiceCalendarMonth = busServiceDates.length
-      ? new Date(`${busServiceDates[0]}T12:00:00`)
+    const schedule = getBusServiceSchedule(s);
+    busServiceWeekdays = schedule.weekdays;
+    busServiceDateOverrides = schedule.overrides;
+    busServiceCalendarMonth = Object.keys(busServiceDateOverrides).length
+      ? new Date(`${Object.keys(busServiceDateOverrides).sort()[0]}T12:00:00`)
       : new Date(todayISO() + 'T12:00:00');
+    renderBusServiceWeekdays();
     renderBusServiceCalendar();
+    document.getElementById('busServiceScheduleSettings').classList.remove('hidden');
+    document.getElementById('toggleBusServiceSchedule').setAttribute('aria-expanded', 'true');
     document.getElementById('srvStart').value = s.start;
     document.getElementById('srvEnd').value = s.end;
     document.getElementById('srvColor').value = s.color || '#2764e7';
@@ -1895,11 +2141,59 @@
   window.deleteService = function (id) {
     if (!canEdit()) return;
     data.services = data.services.filter(x => x.id !== id);
+    for (const group of data.serviceGroups || []) group.serviceIds = group.serviceIds.filter(serviceId => serviceId !== id);
+    normalizeBusServiceGroups();
     save();
+    renderAll();
     toast('Service supprimé.');
   };
 
+  function resetBusServiceGroupForm() {
+    document.getElementById('busServiceGroupForm').reset();
+    document.getElementById('busServiceGroupId').value = '';
+    document.getElementById('busServiceGroupFormTitle').textContent = 'Créer un groupage';
+    document.getElementById('busServiceGroupForm').classList.add('hidden');
+    document.getElementById('toggleBusServiceGroup').setAttribute('aria-expanded', 'false');
+    renderBusServiceGroupOptions();
+  }
+
+  window.editBusServiceGroup = id => {
+    const group = data.serviceGroups.find(item => item.id === id);
+    if (!group || !canEdit()) return;
+    document.getElementById('busServiceGroupForm').classList.remove('hidden');
+    document.getElementById('toggleBusServiceGroup').setAttribute('aria-expanded', 'true');
+    document.getElementById('busServiceGroupId').value = group.id;
+    document.getElementById('busServiceGroupSector').value = group.sector;
+    document.getElementById('busServiceGroupName').value = group.name;
+    document.getElementById('busServiceGroupFormTitle').textContent = 'Modifier le groupage';
+    renderBusServiceGroupOptions(group.serviceIds);
+    document.getElementById('busServiceGroupForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.deleteBusServiceGroup = id => {
+    if (!canEdit()) return;
+    const group = data.serviceGroups.find(item => item.id === id);
+    if (!group || !window.confirm(`Dissocier les services du groupage « ${group.name} » ?`)) return;
+    for (const serviceId of group.serviceIds) {
+      const service = data.services.find(item => item.id === serviceId);
+      if (service) {
+        delete service.groupId;
+        delete service.groupName;
+      }
+    }
+    for (const trip of data.trips) {
+      if (group.serviceIds.includes(trip.serviceId) || group.serviceIds.some(serviceId => !trip.serviceId && data.services.find(service => service.id === serviceId)?.name === trip.name)) {
+        delete trip.groupName;
+      }
+    }
+    data.serviceGroups = data.serviceGroups.filter(item => item.id !== id);
+    save();
+    renderAll();
+    toast('Groupage supprimé. Les services sont conservés.');
+  };
+
   function renderServices() {
+    normalizeBusServiceGroups();
     const query = (document.getElementById('servicesSearch').value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const sectorFilter = document.getElementById('servicesSectorFilter');
     const previousSector = sectorFilter.value;
@@ -1908,18 +2202,39 @@
     if (sectors.includes(previousSector)) sectorFilter.value = previousSector;
     const services = data.services.filter(s =>
       (!sectorFilter.value || s.sector === sectorFilter.value) &&
-      [s.sector, s.name, s.route, s.groupName].some(value =>
+      [s.sector, s.name, s.route, data.serviceGroups.find(group => group.serviceIds.includes(s.id))?.name].some(value =>
         String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)
       )
     );
-    document.getElementById('servicesTable').innerHTML = services.length
+    const groups = data.serviceGroups.map(group => ({
+      ...group,
+      services: group.serviceIds.map(id => services.find(service => service.id === id)).filter(Boolean)
+    })).filter(group => group.services.length);
+    document.getElementById('busServiceGroupsList').innerHTML = groups.map(group => `
+      <details class="service-group-card">
+        <summary><span>${esc(group.name)} <span class="subtle">· ${esc(group.sector)} · ${group.services.length} service${group.services.length === 1 ? '' : 's'}</span></span><span>▾</span></summary>
+        <div class="service-group-content">
+          <div class="actions" style="justify-content:flex-end;margin:10px 0">
+            <button type="button" class="secondary sm" onclick="editBusServiceGroup('${esc(group.id)}')">Modifier le groupage</button>
+            <button type="button" class="danger sm" onclick="deleteBusServiceGroup('${esc(group.id)}')">Dissocier</button>
+          </div>
+          ${group.services.map(service => {
+            return `<div class="service-group-service">
+              <div><b>${esc(service.name)}</b><div class="subtle">${esc(service.start)}–${esc(service.end)} · ${esc(service.route || 'Sans itinéraire')} · ${esc(getBusServiceAvailabilityLabel(service))}</div></div>
+              <div class="actions"><button type="button" class="secondary sm" onclick="editService('${esc(service.id)}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteService('${esc(service.id)}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div>
+            </div>`;
+          }).join('')}
+        </div>
+      </details>`).join('');
+    const ungrouped = services.filter(service => !service.groupId);
+    document.getElementById('servicesTable').innerHTML = ungrouped.length
       ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire</th><th>Amplitude / Net</th><th>Fréquence</th><th>Pauses</th><th>Actions</th></tr></thead><tbody>${
-          services.map(s => {
+          ungrouped.map(s => {
             const d = computeDurations(s.start, s.end, s.breaks);
             const brk = (s.breaks || []).map(b => `${b.start}–${b.end}`).join(', ') || 'Aucune';
             return `<tr>
               <td><span class="pill" style="background:${esc(s.color)}22;color:${esc(s.color)}">${esc(s.sector)}</span></td>
-              <td><b>${esc(s.name)}</b>${s.groupName ? `<div><span class="service-group-label">${esc(s.groupName)}</span></div>` : ''}</td>
+              <td><b>${esc(s.name)}</b></td>
               <td>${esc(s.route || '—')}</td>
               <td>${esc(s.start)}–${esc(s.end)} <span class="subtle">(Net ${fmtDur(d.net)})</span></td>
               <td class="subtle">${esc(getBusServiceAvailabilityLabel(s))}</td>
@@ -1928,7 +2243,7 @@
             </tr>`;
           }).join('')
         }</tbody></table></div>`
-      : `<div class="empty">${data.services.length ? 'Aucun service ne correspond à la recherche.' : 'Aucun service préprogrammé.'}</div>`;
+      : groups.length ? '' : `<div class="empty">${data.services.length ? 'Aucun service ne correspond à la recherche.' : 'Aucun service préprogrammé.'}</div>`;
   }
 
   // Planning matriciel
@@ -1942,6 +2257,7 @@
   window.goToday = () => { weekAnchor = new Date(todayISO() + 'T12:00:00'); renderPlanning(); };
 
   function renderPalette() {
+    normalizeBusServiceGroups();
     const sectors = [...new Set(data.services.map(s => s.sector).filter(Boolean))];
     const sel = document.getElementById('paletteSectorFilter');
     const prev = sel.value;
@@ -1949,17 +2265,22 @@
     if (sectors.includes(prev)) sel.value = prev;
 
     const list = data.services.filter(s => !sel.value || s.sector === sel.value);
+    const itemMarkup = s => {
+      const duration = computeDurations(s.start, s.end, s.breaks);
+      return `<div class="palette-item" style="border-left-color:${esc(s.color)}" draggable="${canEdit()}" ondragstart="onDragStart(event,'service','${esc(s.id)}')">
+        <b>${esc(s.name)}</b>
+        <div class="subtle">${esc(s.sector)} · ${esc(s.start)}–${esc(s.end)} (Net ${fmtDur(duration.net)})</div>
+        <div class="subtle">${esc(getBusServiceAvailabilityLabel(s))}</div>
+        <div class="subtle">${esc(s.route || '')}</div>
+      </div>`;
+    };
+    const groupMarkup = data.serviceGroups.map(group => {
+      const members = group.serviceIds.map(id => list.find(service => service.id === id)).filter(Boolean);
+      return members.length ? `<details class="service-group-card"><summary>${esc(group.name)} <span class="subtle">· ${members.length} lignes</span></summary><div class="service-group-content">${members.map(itemMarkup).join('')}</div></details>` : '';
+    }).join('');
+    const ungrouped = list.filter(service => !service.groupId);
     document.getElementById('paletteList').innerHTML = list.length
-      ? list.map(s => {
-          const d = computeDurations(s.start, s.end, s.breaks);
-          return `<div class="palette-item" style="border-left-color:${esc(s.color)}" draggable="${canEdit()}" ondragstart="onDragStart(event,'service','${s.id}')">
-            ${s.groupName ? `<span class="service-group-label">${esc(s.groupName)}</span>` : ''}
-            <b>${esc(s.name)}</b>
-            <div class="subtle">${esc(s.sector)} · ${esc(s.start)}–${esc(s.end)} (Net ${fmtDur(d.net)})</div>
-            <div class="subtle">${esc(getBusServiceAvailabilityLabel(s))}</div>
-            <div class="subtle">${esc(s.route || '')}</div>
-          </div>`;
-        }).join('')
+      ? `${groupMarkup}${ungrouped.map(itemMarkup).join('')}`
       : '<div class="empty">Aucun service.</div>';
   }
 
@@ -2013,10 +2334,12 @@
     } else if (payload.kind === 'trip') {
       const t = data.trips.find(x => x.id === payload.id);
       if (!t) return;
-      const service = data.services.find(item => item.id === t.serviceId);
+      const service = data.services.find(item => item.id === t.serviceId || (!t.serviceId && item.name === t.name));
       if (service) {
         const placementIssue = getBusServicePlacementIssue(service, date, t.id);
         if (placementIssue) return toast(placementIssue, 'error');
+        t.serviceId = service.id;
+        t.groupName = service.groupName || '';
       }
       t.vehicleId = vehicleId;
       t.date = date;
@@ -2529,6 +2852,7 @@
         transportModes: parsed.transportModes || data.transportModes
       };
       normalizeTransportModes();
+      normalizeBusServiceGroups();
       save();
       toast('Sauvegarde importée.', 'success');
     } catch (err) {
@@ -2574,6 +2898,7 @@
   on('vehicleSearch', 'input', renderVehicles);
   on('servicesSearch', 'input', renderServices);
   on('servicesSectorFilter', 'change', renderServices);
+  on('paletteSectorFilter', 'change', renderPalette);
   on('busServiceCalendar', 'click', e => {
     const shiftButton = e.target.closest('[data-bus-calendar-shift]');
     if (shiftButton) {
@@ -2585,9 +2910,21 @@
     const dateButton = e.target.closest('[data-bus-service-date]');
     if (!dateButton) return;
     const date = dateButton.dataset.busServiceDate;
-    busServiceDates = busServiceDates.includes(date)
-      ? busServiceDates.filter(item => item !== date)
-      : [...busServiceDates, date].sort();
+    if (Object.prototype.hasOwnProperty.call(busServiceDateOverrides, date)) {
+      delete busServiceDateOverrides[date];
+    } else {
+      const habitual = busServiceWeekdays.includes(new Date(`${date}T12:00:00`).getDay());
+      busServiceDateOverrides[date] = !habitual;
+    }
+    renderBusServiceCalendar();
+  });
+  on('busServiceWeekdays', 'change', e => {
+    const checkbox = e.target.closest('[data-service-weekday]');
+    if (!checkbox) return;
+    const weekday = Number(checkbox.dataset.serviceWeekday);
+    busServiceWeekdays = checkbox.checked
+      ? [...new Set([...busServiceWeekdays, weekday])]
+      : busServiceWeekdays.filter(day => day !== weekday);
     renderBusServiceCalendar();
   });
   on('toggleOneOffTrip', 'click', () => {
