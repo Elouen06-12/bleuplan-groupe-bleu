@@ -339,6 +339,8 @@
   .service-calendar-day.selected { background: var(--blue); color: #fff; border-color: var(--blue); }
   .service-calendar-day.empty { min-height: 36px; padding: 0; border: 0; background: transparent; }
   .service-calendar-summary { margin-top: 9px; }
+  .service-document-box { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #f8fafc; }
+  .service-document-viewer { width: 100%; height: min(60vh, 620px); margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 
   .pill {
     display: inline-block;
@@ -867,6 +869,15 @@
               <p class="subtle" style="margin:0 0 8px">Clique sur les dates disponibles. Si tu n’en coches aucune, le service reste disponible tous les jours. Les missions déjà placées ne sont pas supprimées.</p>
               <div id="transportServiceCalendar" class="service-calendar"></div>
             </div>
+            <div class="field" style="margin-top:14px">
+              <label for="transportServiceDocumentFile">Document PDF du service (facultatif)</label>
+              <input id="transportServiceDocumentFile" type="file" accept="application/pdf,.pdf">
+              <div class="actions" style="margin-top:8px">
+                <span id="transportServiceDocumentName" class="subtle">Aucun document ajouté.</span>
+                <button id="removeTransportServiceDocument" type="button" class="danger sm hidden">Retirer le PDF</button>
+              </div>
+              <p class="subtle" style="margin:6px 0 0">Un seul PDF, jusqu’à 4 Mo. Il sera visible en ouvrant une mission de ce service dans le planning.</p>
+            </div>
             <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le service</button></div>
           </form>
         </div>
@@ -896,6 +907,11 @@
         <div class="actions"><button type="button" class="secondary" id="cancelTransportTripModal">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
       </div>
     </form>
+    <div id="transportTripDocumentPanel" class="service-document-box hidden">
+      <div class="panelhead" style="margin-bottom:8px"><h3 style="margin:0">Document du service</h3><button type="button" class="secondary sm" id="toggleTransportTripDocument">Afficher le PDF</button></div>
+      <div id="transportTripDocumentName" class="subtle"></div>
+      <iframe id="transportTripDocumentViewer" class="service-document-viewer hidden" title="Document PDF du service"></iframe>
+    </div>
   </div>
 </div>
 
@@ -1009,6 +1025,8 @@
   let transportWeekAnchor = new Date(todayISO() + 'T12:00:00');
   let transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
   let transportServiceDates = [];
+  let transportServiceDocument = null;
+  let transportTripDocumentUrl = null;
   let toastTimer = null;
   let saveQueue = Promise.resolve();
 
@@ -1018,6 +1036,37 @@
 
   function safeServiceColor(color) {
     return /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#2764e7';
+  }
+
+  function updateTransportServiceDocumentLabel() {
+    const label = document.getElementById('transportServiceDocumentName');
+    const removeButton = document.getElementById('removeTransportServiceDocument');
+    if (!label || !removeButton) return;
+    label.textContent = transportServiceDocument ? transportServiceDocument.name : 'Aucun document ajouté.';
+    removeButton.classList.toggle('hidden', !transportServiceDocument);
+  }
+
+  function readTransportServicePdf(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const separator = result.indexOf(',');
+        if (separator < 0) return reject(new Error('Lecture du PDF impossible.'));
+        resolve({ name: file.name, mimeType: 'application/pdf', base64: result.slice(separator + 1) });
+      };
+      reader.onerror = () => reject(reader.error || new Error('Lecture du PDF impossible.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function closeTransportTripDocument() {
+    const viewer = document.getElementById('transportTripDocumentViewer');
+    viewer.removeAttribute('src');
+    viewer.classList.add('hidden');
+    document.getElementById('toggleTransportTripDocument').textContent = 'Afficher le PDF';
+    if (transportTripDocumentUrl) URL.revokeObjectURL(transportTripDocumentUrl);
+    transportTripDocumentUrl = null;
   }
 
   function updateTransportServiceColorPreview() {
@@ -1094,16 +1143,21 @@
   }
 
   async function save() {
-    if (!sessionUser) return toast('Connexion requise pour enregistrer.', 'error');
+    if (!sessionUser) {
+      toast('Connexion requise pour enregistrer.', 'error');
+      return false;
+    }
     const snapshot = JSON.parse(JSON.stringify(data));
     saveQueue = saveQueue.then(async () => {
       document.getElementById('saveStatus').textContent = 'Enregistrement en cours…';
       const { error } = await supabase.from('bleuplan_state').upsert({ id: 1, data: snapshot });
       if (error) throw error;
       document.getElementById('saveStatus').textContent = 'Enregistré et synchronisé.';
+      return true;
     }).catch(error => {
       document.getElementById('saveStatus').textContent = 'Erreur de synchronisation — vérifiez votre connexion.';
       toast(`Échec de l’enregistrement : ${error.message}`, 'error');
+      return false;
     });
     renderAll();
     return saveQueue;
@@ -1188,7 +1242,7 @@
     ['serviceForm', 'vehicleForm', 'maintForm', 'tripEditForm', 'transportResourceForm', 'transportServiceForm', 'transportTripForm', 'transportTripEditForm'].forEach(id => {
       const f = document.getElementById(id);
       if (!f) return;
-      f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn').forEach(el => {
+      f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn, #removeTransportServiceDocument').forEach(el => {
         el.disabled = !edit;
       });
     });
@@ -1458,6 +1512,9 @@
     document.getElementById('transportServiceEnd').value = '12:00';
     document.getElementById('transportServiceMaxPerDay').value = '';
     document.getElementById('transportServiceColor').value = '#2764e7';
+    transportServiceDocument = null;
+    document.getElementById('transportServiceDocumentFile').value = '';
+    updateTransportServiceDocumentLabel();
     transportServiceDates = [];
     transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
     renderTransportServiceCalendar();
@@ -1479,6 +1536,11 @@
     document.getElementById('transportServiceEnd').value = service.end;
     document.getElementById('transportServiceMaxPerDay').value = Number.isInteger(Number(service.maxPerDay)) && Number(service.maxPerDay) > 0 ? service.maxPerDay : '';
     document.getElementById('transportServiceColor').value = safeServiceColor(service.color);
+    transportServiceDocument = service.document && service.document.mimeType === 'application/pdf' && typeof service.document.base64 === 'string'
+      ? service.document
+      : null;
+    document.getElementById('transportServiceDocumentFile').value = '';
+    updateTransportServiceDocumentLabel();
     transportServiceDates = Array.isArray(service.availableDates) ? [...new Set(service.availableDates)] : [];
     transportServiceCalendarMonth = transportServiceDates.length
       ? new Date(`${transportServiceDates[0]}T12:00:00`)
@@ -1616,6 +1678,7 @@
     if (modeKey !== activeMode) return;
     const trip = getTransportData().trips.find(item => item.id === id);
     if (!trip) return;
+    closeTransportTripDocument();
     document.getElementById('editTransportTripId').value = trip.id;
     document.getElementById('editTransportTripDate').value = trip.date;
     document.getElementById('editTransportTripResource').value = trip.resourceId;
@@ -1623,9 +1686,18 @@
     document.getElementById('editTransportTripRoute').value = trip.route || '';
     document.getElementById('editTransportTripStart').value = trip.start;
     document.getElementById('editTransportTripEnd').value = trip.end;
+    const service = getTransportData().services.find(item => item.id === trip.serviceId);
+    const documentPanel = document.getElementById('transportTripDocumentPanel');
+    const serviceDocument = service && service.document && service.document.mimeType === 'application/pdf' && typeof service.document.base64 === 'string'
+      ? service.document
+      : null;
+    documentPanel.classList.toggle('hidden', !serviceDocument);
+    document.getElementById('transportTripDocumentName').textContent = serviceDocument ? serviceDocument.name : '';
     document.getElementById('transportTripModal').classList.remove('hidden');
   };
   function closeTransportTripModal() {
+    closeTransportTripDocument();
+    document.getElementById('transportTripDocumentPanel').classList.add('hidden');
     document.getElementById('transportTripModal').classList.add('hidden');
   }
 
@@ -2066,34 +2138,67 @@
     e.preventDefault();
     if (!activeMode) return toast('Choisissez d’abord Train, Bateau ou Avion.', 'error');
     if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
-    const mode = getTransportData();
-    const id = document.getElementById('transportServiceId').value || 'service_' + Date.now();
-    const service = {
-      id,
-      sector: document.getElementById('transportServiceSector').value.trim(),
-      name: document.getElementById('transportServiceName').value.trim(),
-      route: document.getElementById('transportServiceRoute').value.trim(),
-      start: document.getElementById('transportServiceStart').value || '08:00',
-      end: document.getElementById('transportServiceEnd').value || '12:00',
-      color: safeServiceColor(document.getElementById('transportServiceColor').value),
-      maxPerDay: document.getElementById('transportServiceMaxPerDay').value
-        ? Number(document.getElementById('transportServiceMaxPerDay').value)
-        : null,
-      availableDates: [...new Set(transportServiceDates)].sort()
-    };
-    if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
-    if (service.maxPerDay !== null && (!Number.isInteger(service.maxPerDay) || service.maxPerDay < 1)) {
-      return toast('Le maximum quotidien doit être un nombre entier supérieur à zéro.', 'error');
+    const form = e.currentTarget;
+    const saveButton = form.querySelector('button[type="submit"]');
+    const file = document.getElementById('transportServiceDocumentFile').files[0];
+    if (file && (file.size > 4 * 1024 * 1024 || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf'))) {
+      return toast(file.size > 4 * 1024 * 1024 ? 'Le PDF ne peut pas dépasser 4 Mo.' : 'Choisissez un fichier PDF.', 'error');
     }
-    const index = mode.services.findIndex(item => item.id === id);
-    if (index >= 0) mode.services[index] = service;
-    else mode.services.push(service);
-    resetTransportServiceForm();
-    save();
-    toast('Service préprogrammé enregistré.', 'success');
+    saveButton.disabled = true;
+    (async () => {
+      try {
+        const documentData = file ? await readTransportServicePdf(file) : transportServiceDocument;
+        const mode = getTransportData();
+        const id = document.getElementById('transportServiceId').value || 'service_' + Date.now();
+        const service = {
+          id,
+          sector: document.getElementById('transportServiceSector').value.trim(),
+          name: document.getElementById('transportServiceName').value.trim(),
+          route: document.getElementById('transportServiceRoute').value.trim(),
+          start: document.getElementById('transportServiceStart').value || '08:00',
+          end: document.getElementById('transportServiceEnd').value || '12:00',
+          color: safeServiceColor(document.getElementById('transportServiceColor').value),
+          maxPerDay: document.getElementById('transportServiceMaxPerDay').value
+            ? Number(document.getElementById('transportServiceMaxPerDay').value)
+            : null,
+          availableDates: [...new Set(transportServiceDates)].sort(),
+          document: documentData
+        };
+        if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
+        if (service.maxPerDay !== null && (!Number.isInteger(service.maxPerDay) || service.maxPerDay < 1)) {
+          return toast('Le maximum quotidien doit être un nombre entier supérieur à zéro.', 'error');
+        }
+        const index = mode.services.findIndex(item => item.id === id);
+        if (index >= 0) mode.services[index] = service;
+        else mode.services.push(service);
+        resetTransportServiceForm();
+        if (!await save()) return;
+        toast('Service préprogrammé enregistré.', 'success');
+      } catch (error) {
+        toast(`Impossible de lire le PDF : ${error.message}`, 'error');
+      } finally {
+        saveButton.disabled = false;
+        applyPermissions();
+      }
+    })();
   });
   on('cancelTransportServiceEdit', 'click', resetTransportServiceForm);
   on('transportServiceColor', 'input', updateTransportServiceColorPreview);
+  on('transportServiceDocumentFile', 'change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024 || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf')) {
+      e.target.value = '';
+      return toast(file.size > 4 * 1024 * 1024 ? 'Le PDF ne peut pas dépasser 4 Mo.' : 'Choisissez un fichier PDF.', 'error');
+    }
+    document.getElementById('transportServiceDocumentName').textContent = file.name;
+    document.getElementById('removeTransportServiceDocument').classList.remove('hidden');
+  });
+  on('removeTransportServiceDocument', 'click', () => {
+    transportServiceDocument = null;
+    document.getElementById('transportServiceDocumentFile').value = '';
+    updateTransportServiceDocumentLabel();
+  });
   on('transportServiceCalendar', 'click', e => {
     const shiftButton = e.target.closest('[data-calendar-shift]');
     if (shiftButton) {
@@ -2182,6 +2287,31 @@
   });
   on('closeTransportTripModal', 'click', closeTransportTripModal);
   on('cancelTransportTripModal', 'click', closeTransportTripModal);
+  on('toggleTransportTripDocument', 'click', () => {
+    const viewer = document.getElementById('transportTripDocumentViewer');
+    if (!viewer.classList.contains('hidden')) {
+      viewer.classList.add('hidden');
+      document.getElementById('toggleTransportTripDocument').textContent = 'Afficher le PDF';
+      return;
+    }
+    const trip = getTransportData()?.trips.find(item => item.id === document.getElementById('editTransportTripId').value);
+    const service = trip && getTransportData().services.find(item => item.id === trip.serviceId);
+    const attachment = service?.document;
+    if (!attachment || attachment.mimeType !== 'application/pdf' || typeof attachment.base64 !== 'string') {
+      return toast('Le document PDF de ce service est introuvable.', 'error');
+    }
+    try {
+      const binary = atob(attachment.base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      transportTripDocumentUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      viewer.src = transportTripDocumentUrl;
+      viewer.classList.remove('hidden');
+      document.getElementById('toggleTransportTripDocument').textContent = 'Masquer le PDF';
+    } catch (error) {
+      toast(`Impossible d’ouvrir le PDF : ${error.message}`, 'error');
+    }
+  });
   on('deleteTransportTrip', 'click', () => {
     if (!activeMode || !canEdit()) return;
     const mode = getTransportData();

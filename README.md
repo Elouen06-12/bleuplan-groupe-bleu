@@ -4,6 +4,8 @@ Le site est servi par GitHub Pages. Les véhicules, services, maintenances et pl
 
 Après connexion, le choix **Bus / Train / Bateau / Avion** ouvre l'activité souhaitée. Le planning bus existant reste inchangé. Train, Bateau et Avion ont chacun leurs propres véhicules/appareils, services préprogrammés et planning hebdomadaire, enregistrés séparément dans Supabase.
 
+Chaque service Train, Bateau ou Avion peut aussi contenir un PDF (4 Mo maximum). Le fichier est synchronisé avec les autres données BleuPlan. Dans le planning, ouvre une mission issue du service pour afficher son document; le PDF ne s'affiche pas directement sur la grille.
+
 ## Première configuration
 
 1. Dans Supabase, ouvre **SQL Editor**, colle le contenu de [`supabase-setup.sql`](supabase-setup.sql), puis clique **Run**.
