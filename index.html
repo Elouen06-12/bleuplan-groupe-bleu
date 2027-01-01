@@ -330,6 +330,15 @@
   .transport-color-field { display: flex; align-items: center; gap: 10px; }
   .transport-color-field input[type="color"] { width: 52px; height: 40px; padding: 3px; cursor: pointer; }
   .transport-color-preview { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line); }
+  .service-calendar { max-width: 430px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #f8fafc; }
+  .service-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .service-calendar-head strong { color: var(--navy); text-transform: capitalize; }
+  .service-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+  .service-calendar-weekday { padding: 4px 0; color: var(--muted); font-size: 11px; font-weight: 750; }
+  .service-calendar-day { min-height: 36px; padding: 6px 2px; background: #fff; border: 1px solid var(--line); color: var(--text); }
+  .service-calendar-day.selected { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .service-calendar-day.empty { min-height: 36px; padding: 0; border: 0; background: transparent; }
+  .service-calendar-summary { margin-top: 9px; }
 
   .pill {
     display: inline-block;
@@ -851,6 +860,12 @@
               <div class="field"><label for="transportServiceRoute">Itinéraire / destination</label><input id="transportServiceRoute"></div>
               <div class="field"><label for="transportServiceStart">Heure début</label><input id="transportServiceStart" type="time" value="08:00"></div>
               <div class="field"><label for="transportServiceEnd">Heure fin</label><input id="transportServiceEnd" type="time" value="12:00"></div>
+              <div class="field"><label for="transportServiceMaxPerDay">Nombre maximum par jour</label><input id="transportServiceMaxPerDay" type="number" min="1" step="1" placeholder="Sans limite"><span class="subtle">Vide = aucune limite quotidienne.</span></div>
+            </div>
+            <div class="field" style="margin-top:14px">
+              <label>Dates où ce service fonctionne</label>
+              <p class="subtle" style="margin:0 0 8px">Clique sur les dates disponibles. Si tu n’en coches aucune, le service reste disponible tous les jours. Les missions déjà placées ne sont pas supprimées.</p>
+              <div id="transportServiceCalendar" class="service-calendar"></div>
             </div>
             <div class="actions" style="margin-top:14px"><button type="submit" class="primary">Enregistrer le service</button></div>
           </form>
@@ -992,6 +1007,8 @@
 
   let weekAnchor = new Date(todayISO() + 'T12:00:00');
   let transportWeekAnchor = new Date(todayISO() + 'T12:00:00');
+  let transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
+  let transportServiceDates = [];
   let toastTimer = null;
   let saveQueue = Promise.resolve();
 
@@ -1007,6 +1024,48 @@
     const color = safeServiceColor(document.getElementById('transportServiceColor').value);
     document.getElementById('transportServiceColorPreview').style.backgroundColor = color;
     document.getElementById('transportServiceColorValue').textContent = color.toUpperCase();
+  }
+
+  function renderTransportServiceCalendar() {
+    const calendar = document.getElementById('transportServiceCalendar');
+    if (!calendar) return;
+    const year = transportServiceCalendarMonth.getFullYear();
+    const month = transportServiceCalendarMonth.getMonth();
+    const firstDay = new Date(year, month, 1, 12);
+    const offset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const monthLabel = firstDay.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const weekdayLabels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const blanks = Array.from({ length: offset }, () => '<span class="service-calendar-day empty" aria-hidden="true"></span>').join('');
+    const days = Array.from({ length: daysInMonth }, (_, index) => {
+      const dayNumber = index + 1;
+      const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+      const selected = transportServiceDates.includes(date);
+      return `<button type="button" class="service-calendar-day ${selected ? 'selected' : ''}" data-service-date="${date}" aria-pressed="${selected}" aria-label="${formatDateFR(date)}">${dayNumber}</button>`;
+    }).join('');
+    const selectedSummary = transportServiceDates.length
+      ? `${transportServiceDates.length} date${transportServiceDates.length === 1 ? '' : 's'} cochée${transportServiceDates.length === 1 ? '' : 's'}`
+      : 'Aucune date cochée : disponible tous les jours.';
+    calendar.innerHTML = `<div class="service-calendar-head">
+        <button type="button" class="secondary sm" data-calendar-shift="-1" aria-label="Mois précédent">←</button>
+        <strong>${esc(monthLabel)}</strong>
+        <button type="button" class="secondary sm" data-calendar-shift="1" aria-label="Mois suivant">→</button>
+      </div>
+      <div class="service-calendar-grid">${weekdayLabels.map(day => `<span class="service-calendar-weekday">${day}</span>`).join('')}${blanks}${days}</div>
+      <div class="service-calendar-summary subtle" aria-live="polite">${selectedSummary}</div>`;
+  }
+
+  function getTransportServicePlacementIssue(mode, service, date, ignoredTripId = '') {
+    if (Array.isArray(service.availableDates) && service.availableDates.length && !service.availableDates.includes(date)) {
+      return `Le service « ${service.name} » n’est pas prévu le ${formatDateFR(date)}.`;
+    }
+    const limit = Number(service.maxPerDay);
+    const ignoredTrip = ignoredTripId && mode.trips.find(trip => trip.id === ignoredTripId);
+    if (Number.isInteger(limit) && limit > 0 && (!ignoredTrip || ignoredTrip.date !== date)) {
+      const count = mode.trips.filter(trip => trip.serviceId === service.id && trip.date === date && trip.id !== ignoredTripId).length;
+      if (count >= limit) return `La limite de ${limit} affectation${limit > 1 ? 's' : ''} par jour est atteinte pour « ${service.name} ».`;
+    }
+    return '';
   }
 
   function normalizeTransportModes() {
@@ -1133,6 +1192,9 @@
         el.disabled = !edit;
       });
     });
+    document.querySelectorAll('#transportServiceCalendar button').forEach(button => {
+      button.disabled = !edit;
+    });
 
     document.querySelectorAll('.mission-card, .palette-item').forEach(el => {
       el.draggable = edit;
@@ -1244,7 +1306,10 @@
     });
     if (tab === 'planning') renderTransportPlanning();
     if (tab === 'resources') renderTransportResources();
-    if (tab === 'services') renderTransportServices();
+    if (tab === 'services') {
+      renderTransportServices();
+      renderTransportServiceCalendar();
+    }
   }
 
   window.openTransportResources = () => {
@@ -1391,7 +1456,11 @@
     document.getElementById('transportServiceId').value = '';
     document.getElementById('transportServiceStart').value = '08:00';
     document.getElementById('transportServiceEnd').value = '12:00';
+    document.getElementById('transportServiceMaxPerDay').value = '';
     document.getElementById('transportServiceColor').value = '#2764e7';
+    transportServiceDates = [];
+    transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
+    renderTransportServiceCalendar();
     updateTransportServiceColorPreview();
     document.getElementById('transportServiceHeading').textContent = 'Créer un service préprogrammé';
     document.getElementById('cancelTransportServiceEdit').classList.add('hidden');
@@ -1408,7 +1477,13 @@
     document.getElementById('transportServiceRoute').value = service.route;
     document.getElementById('transportServiceStart').value = service.start;
     document.getElementById('transportServiceEnd').value = service.end;
+    document.getElementById('transportServiceMaxPerDay').value = Number.isInteger(Number(service.maxPerDay)) && Number(service.maxPerDay) > 0 ? service.maxPerDay : '';
     document.getElementById('transportServiceColor').value = safeServiceColor(service.color);
+    transportServiceDates = Array.isArray(service.availableDates) ? [...new Set(service.availableDates)] : [];
+    transportServiceCalendarMonth = transportServiceDates.length
+      ? new Date(`${transportServiceDates[0]}T12:00:00`)
+      : new Date(todayISO() + 'T12:00:00');
+    renderTransportServiceCalendar();
     updateTransportServiceColorPreview();
     document.getElementById('transportServiceHeading').textContent = 'Modifier le service préprogrammé';
     document.getElementById('cancelTransportServiceEdit').classList.remove('hidden');
@@ -1506,6 +1581,8 @@
     if (payload.kind === 'service') {
       const service = mode.services.find(item => item.id === payload.id);
       if (!service) return;
+      const placementIssue = getTransportServicePlacementIssue(mode, service, date);
+      if (placementIssue) return toast(placementIssue, 'error');
       mode.trips.push({
         id: 'trip_' + Date.now(),
         serviceId: service.id,
@@ -1523,6 +1600,11 @@
     } else if (payload.kind === 'trip') {
       const trip = mode.trips.find(item => item.id === payload.id);
       if (!trip) return;
+      const service = mode.services.find(item => item.id === trip.serviceId);
+      if (service) {
+        const placementIssue = getTransportServicePlacementIssue(mode, service, date, trip.id);
+        if (placementIssue) return toast(placementIssue, 'error');
+      }
       trip.resourceId = resourceId;
       trip.date = date;
       save();
@@ -1993,9 +2075,16 @@
       route: document.getElementById('transportServiceRoute').value.trim(),
       start: document.getElementById('transportServiceStart').value || '08:00',
       end: document.getElementById('transportServiceEnd').value || '12:00',
-      color: safeServiceColor(document.getElementById('transportServiceColor').value)
+      color: safeServiceColor(document.getElementById('transportServiceColor').value),
+      maxPerDay: document.getElementById('transportServiceMaxPerDay').value
+        ? Number(document.getElementById('transportServiceMaxPerDay').value)
+        : null,
+      availableDates: [...new Set(transportServiceDates)].sort()
     };
     if (service.end <= service.start) return toast('L’heure de fin doit être après l’heure de début.', 'error');
+    if (service.maxPerDay !== null && (!Number.isInteger(service.maxPerDay) || service.maxPerDay < 1)) {
+      return toast('Le maximum quotidien doit être un nombre entier supérieur à zéro.', 'error');
+    }
     const index = mode.services.findIndex(item => item.id === id);
     if (index >= 0) mode.services[index] = service;
     else mode.services.push(service);
@@ -2005,6 +2094,22 @@
   });
   on('cancelTransportServiceEdit', 'click', resetTransportServiceForm);
   on('transportServiceColor', 'input', updateTransportServiceColorPreview);
+  on('transportServiceCalendar', 'click', e => {
+    const shiftButton = e.target.closest('[data-calendar-shift]');
+    if (shiftButton) {
+      transportServiceCalendarMonth.setDate(1);
+      transportServiceCalendarMonth.setMonth(transportServiceCalendarMonth.getMonth() + Number(shiftButton.dataset.calendarShift));
+      renderTransportServiceCalendar();
+      return;
+    }
+    const dateButton = e.target.closest('[data-service-date]');
+    if (!dateButton) return;
+    const date = dateButton.dataset.serviceDate;
+    transportServiceDates = transportServiceDates.includes(date)
+      ? transportServiceDates.filter(item => item !== date)
+      : [...transportServiceDates, date].sort();
+    renderTransportServiceCalendar();
+  });
 
   on('transportTripForm', 'submit', e => {
     e.preventDefault();
@@ -2058,6 +2163,11 @@
     const end = document.getElementById('editTransportTripEnd').value;
     if (!trip || !date || !mode.resources.some(resource => resource.id === resourceId) || end <= start) {
       return toast('Vérifiez la date, le véhicule / appareil et les horaires.', 'error');
+    }
+    const service = mode.services.find(item => item.id === trip.serviceId);
+    if (service) {
+      const placementIssue = getTransportServicePlacementIssue(mode, service, date, trip.id);
+      if (placementIssue) return toast(placementIssue, 'error');
     }
     trip.date = date;
     trip.resourceId = resourceId;
