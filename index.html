@@ -676,11 +676,18 @@
             <div class="field"><label for="srvRoute">Itinéraire / destination *</label><input id="srvRoute" required placeholder="Ex. Gare ↔ Port ↔ Centre"></div>
             <div class="field"><label for="srvStart">Heure début *</label><input id="srvStart" type="time" required value="06:00" onchange="updateServiceSummary()"></div>
             <div class="field"><label for="srvEnd">Heure fin *</label><input id="srvEnd" type="time" required value="21:00" onchange="updateServiceSummary()"></div>
+            <div class="field"><label for="srvMaxPerDay">Nombre maximum par jour</label><input id="srvMaxPerDay" type="number" min="1" step="1" placeholder="Sans limite"><span class="subtle">Vide = aucune limite quotidienne.</span></div>
             <div class="field">
               <label for="srvColor">Couleur du service</label>
               <input id="srvColor" type="color" value="#2764e7" style="height:38px;padding:3px" onchange="syncSwatch(this.value)">
               <div class="swatches" id="srvSwatches"></div>
             </div>
+          </div>
+
+          <div class="field" style="margin-top:14px">
+            <label>Dates où ce service fonctionne</label>
+            <p class="subtle" style="margin:0 0 8px">Clique sur les dates disponibles. Si tu n’en coches aucune, le service reste disponible tous les jours.</p>
+            <div id="busServiceCalendar" class="service-calendar"></div>
           </div>
 
           <div style="margin-top:14px">
@@ -1028,6 +1035,8 @@
   let transportWeekAnchor = new Date(todayISO() + 'T12:00:00');
   let transportServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
   let transportServiceDates = [];
+  let busServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
+  let busServiceDates = [];
   let transportServiceDocument = null;
   let transportTripDocumentUrl = null;
   let toastTimer = null;
@@ -1118,6 +1127,57 @@
       if (count >= limit) return `La limite de ${limit} affectation${limit > 1 ? 's' : ''} par jour est atteinte pour « ${service.name} ».`;
     }
     return '';
+  }
+
+  function renderBusServiceCalendar() {
+    const calendar = document.getElementById('busServiceCalendar');
+    if (!calendar) return;
+    const year = busServiceCalendarMonth.getFullYear();
+    const month = busServiceCalendarMonth.getMonth();
+    const firstDay = new Date(year, month, 1, 12);
+    const offset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const monthLabel = firstDay.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const weekdayLabels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const blanks = Array.from({ length: offset }, () => '<span class="service-calendar-day empty" aria-hidden="true"></span>').join('');
+    const days = Array.from({ length: daysInMonth }, (_, index) => {
+      const dayNumber = index + 1;
+      const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+      const selected = busServiceDates.includes(date);
+      return `<button type="button" class="service-calendar-day ${selected ? 'selected' : ''}" data-bus-service-date="${date}" aria-pressed="${selected}" aria-label="${formatDateFR(date)}">${dayNumber}</button>`;
+    }).join('');
+    const selectedSummary = busServiceDates.length
+      ? `${busServiceDates.length} date${busServiceDates.length === 1 ? '' : 's'} cochée${busServiceDates.length === 1 ? '' : 's'}`
+      : 'Aucune date cochée : disponible tous les jours.';
+    calendar.innerHTML = `<div class="service-calendar-head">
+        <button type="button" class="secondary sm" data-bus-calendar-shift="-1" aria-label="Mois précédent">←</button>
+        <strong>${esc(monthLabel)}</strong>
+        <button type="button" class="secondary sm" data-bus-calendar-shift="1" aria-label="Mois suivant">→</button>
+      </div>
+      <div class="service-calendar-grid">${weekdayLabels.map(day => `<span class="service-calendar-weekday">${day}</span>`).join('')}${blanks}${days}</div>
+      <div class="service-calendar-summary subtle" aria-live="polite">${selectedSummary}</div>`;
+  }
+
+  function getBusServicePlacementIssue(service, date, ignoredTripId = '') {
+    if (Array.isArray(service.availableDates) && service.availableDates.length && !service.availableDates.includes(date)) {
+      return `Le service « ${service.name} » n’est pas prévu le ${formatDateFR(date)}.`;
+    }
+    const limit = Number(service.maxPerDay);
+    const ignoredTrip = ignoredTripId && data.trips.find(trip => trip.id === ignoredTripId);
+    if (Number.isInteger(limit) && limit > 0 && (!ignoredTrip || ignoredTrip.date !== date)) {
+      const count = data.trips.filter(trip => trip.serviceId === service.id && trip.date === date && trip.status !== 'Annulé' && trip.id !== ignoredTripId).length;
+      if (count >= limit) return `La limite de ${limit} affectation${limit > 1 ? 's' : ''} par jour est atteinte pour « ${service.name} ».`;
+    }
+    return '';
+  }
+
+  function getBusServiceAvailabilityLabel(service) {
+    const limit = Number(service.maxPerDay);
+    const frequency = Number.isInteger(limit) && limit > 0 ? `${limit}× max/jour` : 'Sans limite/jour';
+    const dates = Array.isArray(service.availableDates) && service.availableDates.length
+      ? `${service.availableDates.length} date${service.availableDates.length === 1 ? '' : 's'} cochée${service.availableDates.length === 1 ? '' : 's'}`
+      : 'Tous les jours';
+    return `${frequency} · ${dates}`;
   }
 
   function normalizeTransportModes() {
@@ -1267,6 +1327,9 @@
     document.querySelectorAll('#transportServiceCalendar button').forEach(button => {
       button.disabled = !edit;
     });
+    document.querySelectorAll('#busServiceCalendar button').forEach(button => {
+      button.disabled = !edit;
+    });
 
     document.querySelectorAll('.mission-card, .palette-item').forEach(el => {
       el.draggable = edit;
@@ -1397,7 +1460,10 @@
     document.querySelectorAll('section').forEach(s => s.classList.toggle('hidden', s.id !== id));
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
     if (id === 'planning') renderPlanning();
-    if (id === 'services') renderServices();
+    if (id === 'services') {
+      renderServices();
+      renderBusServiceCalendar();
+    }
     if (id === 'vehicles') renderVehicles();
     if (id === 'settings') renderSettings();
     applyPermissions();
@@ -1758,6 +1824,10 @@
     document.getElementById('srvStart').value = '06:00';
     document.getElementById('srvEnd').value = '21:00';
     document.getElementById('srvGroupName').value = '';
+    document.getElementById('srvMaxPerDay').value = '';
+    busServiceDates = [];
+    busServiceCalendarMonth = new Date(todayISO() + 'T12:00:00');
+    renderBusServiceCalendar();
     document.getElementById('srvColor').value = '#2764e7';
     document.getElementById('srvBreaksList').innerHTML = '';
     document.getElementById('serviceFormTitle').textContent = 'Créer un service journalier préprogrammé';
@@ -1776,11 +1846,18 @@
       name: document.getElementById('srvName').value.trim(),
       groupName: document.getElementById('srvGroupName').value.trim(),
       route: document.getElementById('srvRoute').value.trim(),
+      maxPerDay: document.getElementById('srvMaxPerDay').value
+        ? Number(document.getElementById('srvMaxPerDay').value)
+        : null,
+      availableDates: [...new Set(busServiceDates)].sort(),
       start: document.getElementById('srvStart').value,
       end: document.getElementById('srvEnd').value,
       color: document.getElementById('srvColor').value,
       breaks: readBreaks('srvBreaksList')
     };
+    if (srv.maxPerDay !== null && (!Number.isInteger(srv.maxPerDay) || srv.maxPerDay < 1)) {
+      return toast('Le maximum quotidien doit être un nombre entier supérieur à zéro.', 'error');
+    }
     const idx = data.services.findIndex(x => x.id === id);
     if (idx >= 0) data.services[idx] = srv; else data.services.push(srv);
     resetServiceForm();
@@ -1798,6 +1875,12 @@
     document.getElementById('srvName').value = s.name;
     document.getElementById('srvGroupName').value = s.groupName || '';
     document.getElementById('srvRoute').value = s.route || '';
+    document.getElementById('srvMaxPerDay').value = Number.isInteger(Number(s.maxPerDay)) && Number(s.maxPerDay) > 0 ? s.maxPerDay : '';
+    busServiceDates = Array.isArray(s.availableDates) ? [...new Set(s.availableDates)] : [];
+    busServiceCalendarMonth = busServiceDates.length
+      ? new Date(`${busServiceDates[0]}T12:00:00`)
+      : new Date(todayISO() + 'T12:00:00');
+    renderBusServiceCalendar();
     document.getElementById('srvStart').value = s.start;
     document.getElementById('srvEnd').value = s.end;
     document.getElementById('srvColor').value = s.color || '#2764e7';
@@ -1830,7 +1913,7 @@
       )
     );
     document.getElementById('servicesTable').innerHTML = services.length
-      ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire</th><th>Amplitude / Net</th><th>Pauses</th><th>Actions</th></tr></thead><tbody>${
+      ? `<div class="tablewrap"><table><thead><tr><th>Secteur</th><th>Service</th><th>Itinéraire</th><th>Amplitude / Net</th><th>Fréquence</th><th>Pauses</th><th>Actions</th></tr></thead><tbody>${
           services.map(s => {
             const d = computeDurations(s.start, s.end, s.breaks);
             const brk = (s.breaks || []).map(b => `${b.start}–${b.end}`).join(', ') || 'Aucune';
@@ -1839,6 +1922,7 @@
               <td><b>${esc(s.name)}</b>${s.groupName ? `<div><span class="service-group-label">${esc(s.groupName)}</span></div>` : ''}</td>
               <td>${esc(s.route || '—')}</td>
               <td>${esc(s.start)}–${esc(s.end)} <span class="subtle">(Net ${fmtDur(d.net)})</span></td>
+              <td class="subtle">${esc(getBusServiceAvailabilityLabel(s))}</td>
               <td class="subtle">${esc(brk)}</td>
               <td><div class="actions"><button type="button" class="secondary sm" onclick="editService('${s.id}')" ${canEdit() ? '' : 'disabled'}>Modifier</button><button type="button" class="danger sm" onclick="deleteService('${s.id}')" ${canEdit() ? '' : 'disabled'}>Supprimer</button></div></td>
             </tr>`;
@@ -1872,6 +1956,7 @@
             ${s.groupName ? `<span class="service-group-label">${esc(s.groupName)}</span>` : ''}
             <b>${esc(s.name)}</b>
             <div class="subtle">${esc(s.sector)} · ${esc(s.start)}–${esc(s.end)} (Net ${fmtDur(d.net)})</div>
+            <div class="subtle">${esc(getBusServiceAvailabilityLabel(s))}</div>
             <div class="subtle">${esc(s.route || '')}</div>
           </div>`;
         }).join('')
@@ -1907,8 +1992,11 @@
     if (payload.kind === 'service') {
       const s = data.services.find(x => x.id === payload.id);
       if (!s) return;
+      const placementIssue = getBusServicePlacementIssue(s, date);
+      if (placementIssue) return toast(placementIssue, 'error');
       data.trips.push({
         id: 't_' + Date.now(),
+        serviceId: s.id,
         vehicleId,
         date,
         name: s.name,
@@ -1925,6 +2013,11 @@
     } else if (payload.kind === 'trip') {
       const t = data.trips.find(x => x.id === payload.id);
       if (!t) return;
+      const service = data.services.find(item => item.id === t.serviceId);
+      if (service) {
+        const placementIssue = getBusServicePlacementIssue(service, date, t.id);
+        if (placementIssue) return toast(placementIssue, 'error');
+      }
       t.vehicleId = vehicleId;
       t.date = date;
       save();
@@ -2481,6 +2574,22 @@
   on('vehicleSearch', 'input', renderVehicles);
   on('servicesSearch', 'input', renderServices);
   on('servicesSectorFilter', 'change', renderServices);
+  on('busServiceCalendar', 'click', e => {
+    const shiftButton = e.target.closest('[data-bus-calendar-shift]');
+    if (shiftButton) {
+      busServiceCalendarMonth.setDate(1);
+      busServiceCalendarMonth.setMonth(busServiceCalendarMonth.getMonth() + Number(shiftButton.dataset.busCalendarShift));
+      renderBusServiceCalendar();
+      return;
+    }
+    const dateButton = e.target.closest('[data-bus-service-date]');
+    if (!dateButton) return;
+    const date = dateButton.dataset.busServiceDate;
+    busServiceDates = busServiceDates.includes(date)
+      ? busServiceDates.filter(item => item !== date)
+      : [...busServiceDates, date].sort();
+    renderBusServiceCalendar();
+  });
   on('toggleOneOffTrip', 'click', () => {
     const panel = document.getElementById('oneOffTripPanel');
     const button = document.getElementById('toggleOneOffTrip');

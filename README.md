@@ -8,6 +8,8 @@ Chaque service Train, Bateau ou Avion peut aussi contenir un PDF (4 Mo maximum).
 
 Dans le planning Bus, le champ facultatif **Groupe de lignes** permet de réunir des services séparés sous un même intitulé. Par exemple, renseigne `Service combiné M1 S3 + M2 S2` pour chacune des deux lignes. Elles restent indépendantes et peuvent être affectées à des véhicules différents.
 
+Les services Bus ont aussi un maximum d'affectations par jour et un calendrier de dates disponibles. Sans date cochée, le service est disponible tous les jours; une limite vide signifie sans limite quotidienne.
+
 L’état du parc Bus est calculé pour aujourd’hui : une maintenance ou indisponibilité datée est prioritaire, puis une mission planifiée indique **En service**. Les périodes dont la date de fin est passée sont masquées de la liste des maintenances et ne changent plus l’état du véhicule.
 
 ## Première configuration
