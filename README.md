@@ -6,6 +6,8 @@ Après connexion, le choix **Bus / Train / Bateau / Avion** ouvre l'activité so
 
 Chaque service Train, Bateau ou Avion peut aussi contenir un PDF (4 Mo maximum). Le fichier est synchronisé avec les autres données BleuPlan. Dans le planning, ouvre une mission issue du service pour afficher son document; le PDF ne s'affiche pas directement sur la grille.
 
+Dans le planning Bus, le champ facultatif **Groupe de lignes** permet de réunir des services séparés sous un même intitulé. Par exemple, renseigne `Service combiné M1 S3 + M2 S2` pour chacune des deux lignes. Elles restent indépendantes et peuvent être affectées à des véhicules différents.
+
 ## Première configuration
 
 1. Dans Supabase, ouvre **SQL Editor**, colle le contenu de [`supabase-setup.sql`](supabase-setup.sql), puis clique **Run**.

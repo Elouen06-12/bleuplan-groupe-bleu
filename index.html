@@ -443,6 +443,8 @@
   .mission-card:active { cursor: grabbing; }
   .mission-card b { display: block; font-size: 12px; }
   .mission-breaks { font-size: 10.5px; opacity: 0.95; margin-top: 3px; }
+  .mission-group { display: block; margin-bottom: 2px; font-size: 10px; font-weight: 750; opacity: 0.9; }
+  .service-group-label { display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 99px; background: #eaf0ff; color: #2857c5; font-size: 10px; font-weight: 750; }
 
   /* Modales */
   .modal-backdrop {
@@ -670,6 +672,7 @@
           <div class="formgrid">
             <div class="field"><label for="srvSector">Secteur *</label><input id="srvSector" required placeholder="Ex. Littoral"></div>
             <div class="field"><label for="srvName">Nom du service *</label><input id="srvName" required placeholder="Ex. Service 01 — Journée"></div>
+            <div class="field"><label for="srvGroupName">Groupe de lignes (facultatif)</label><input id="srvGroupName" placeholder="Ex. Service combiné M1 S3 + M2 S2"><span class="subtle">Pour réunir plusieurs lignes, indique le même groupe pour chacune. Elles resteront plaçables séparément.</span></div>
             <div class="field"><label for="srvRoute">Itinéraire / destination *</label><input id="srvRoute" required placeholder="Ex. Gare ↔ Port ↔ Centre"></div>
             <div class="field"><label for="srvStart">Heure début *</label><input id="srvStart" type="time" required value="06:00" onchange="updateServiceSummary()"></div>
             <div class="field"><label for="srvEnd">Heure fin *</label><input id="srvEnd" type="time" required value="21:00" onchange="updateServiceSummary()"></div>
@@ -1739,6 +1742,7 @@
     document.getElementById('serviceId').value = '';
     document.getElementById('srvStart').value = '06:00';
     document.getElementById('srvEnd').value = '21:00';
+    document.getElementById('srvGroupName').value = '';
     document.getElementById('srvColor').value = '#2764e7';
     document.getElementById('srvBreaksList').innerHTML = '';
     document.getElementById('serviceFormTitle').textContent = 'Créer un service journalier préprogrammé';
@@ -1755,6 +1759,7 @@
       id,
       sector: document.getElementById('srvSector').value.trim(),
       name: document.getElementById('srvName').value.trim(),
+      groupName: document.getElementById('srvGroupName').value.trim(),
       route: document.getElementById('srvRoute').value.trim(),
       start: document.getElementById('srvStart').value,
       end: document.getElementById('srvEnd').value,
@@ -1776,6 +1781,7 @@
     document.getElementById('serviceId').value = s.id;
     document.getElementById('srvSector').value = s.sector;
     document.getElementById('srvName').value = s.name;
+    document.getElementById('srvGroupName').value = s.groupName || '';
     document.getElementById('srvRoute').value = s.route || '';
     document.getElementById('srvStart').value = s.start;
     document.getElementById('srvEnd').value = s.end;
@@ -1804,7 +1810,7 @@
     if (sectors.includes(previousSector)) sectorFilter.value = previousSector;
     const services = data.services.filter(s =>
       (!sectorFilter.value || s.sector === sectorFilter.value) &&
-      [s.sector, s.name, s.route].some(value =>
+      [s.sector, s.name, s.route, s.groupName].some(value =>
         String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(query)
       )
     );
@@ -1815,7 +1821,7 @@
             const brk = (s.breaks || []).map(b => `${b.start}–${b.end}`).join(', ') || 'Aucune';
             return `<tr>
               <td><span class="pill" style="background:${esc(s.color)}22;color:${esc(s.color)}">${esc(s.sector)}</span></td>
-              <td><b>${esc(s.name)}</b></td>
+              <td><b>${esc(s.name)}</b>${s.groupName ? `<div><span class="service-group-label">${esc(s.groupName)}</span></div>` : ''}</td>
               <td>${esc(s.route || '—')}</td>
               <td>${esc(s.start)}–${esc(s.end)} <span class="subtle">(Net ${fmtDur(d.net)})</span></td>
               <td class="subtle">${esc(brk)}</td>
@@ -1848,6 +1854,7 @@
       ? list.map(s => {
           const d = computeDurations(s.start, s.end, s.breaks);
           return `<div class="palette-item" style="border-left-color:${esc(s.color)}" draggable="${canEdit()}" ondragstart="onDragStart(event,'service','${s.id}')">
+            ${s.groupName ? `<span class="service-group-label">${esc(s.groupName)}</span>` : ''}
             <b>${esc(s.name)}</b>
             <div class="subtle">${esc(s.sector)} · ${esc(s.start)}–${esc(s.end)} (Net ${fmtDur(d.net)})</div>
             <div class="subtle">${esc(s.route || '')}</div>
@@ -1890,6 +1897,7 @@
         vehicleId,
         date,
         name: s.name,
+        groupName: s.groupName || '',
         route: s.route || '',
         start: s.start,
         end: s.end,
@@ -1949,6 +1957,7 @@
         const cards = trips.map(t => {
           const brkTxt = (t.breaks && t.breaks.length) ? `<div class="mission-breaks">⏸ ${t.breaks.map(b => `${b.start}–${b.end}`).join(' · ')}</div>` : '';
           return `<div class="mission-card" style="background:${esc(t.color || '#2764e7')}" draggable="${canEdit()}" ondragstart="onDragStart(event,'trip','${t.id}')" onclick="openTripModal('${t.id}')">
+            ${t.groupName ? `<span class="mission-group">${esc(t.groupName)}</span>` : ''}
             <b>${esc(t.start)}–${esc(t.end)} · ${esc(t.name)}</b>
             <div>${esc(t.route || '')}</div>
             ${brkTxt}
