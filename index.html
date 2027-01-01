@@ -718,6 +718,16 @@
             </div>
           </div>
 
+          <div class="field" style="margin-top:14px">
+            <label for="busServiceDocumentFile">Document PDF du service (facultatif)</label>
+            <input id="busServiceDocumentFile" type="file" accept="application/pdf,.pdf">
+            <div class="actions" style="margin-top:8px">
+              <span id="busServiceDocumentName" class="subtle">Aucun document ajouté.</span>
+              <button id="removeBusServiceDocument" type="button" class="danger sm hidden">Retirer le PDF</button>
+            </div>
+            <p class="subtle" style="margin:6px 0 0">Un seul PDF, jusqu’à 4 Mo. Il sera visible en ouvrant une mission issue de ce service dans le planning.</p>
+          </div>
+
           <div style="margin-top:14px">
             <div class="panelhead" style="margin-bottom:8px">
               <h3 style="margin:0">Pauses / coupures dans la journée</h3>
@@ -1003,6 +1013,11 @@
         </div>
       </div>
     </form>
+    <div id="busTripDocumentPanel" class="service-document-box hidden">
+      <div class="panelhead" style="margin-bottom:8px"><h3 style="margin:0">Document du service</h3><button type="button" class="secondary sm" id="toggleBusTripDocument">Afficher le PDF</button></div>
+      <div id="busTripDocumentName" class="subtle"></div>
+      <iframe id="busTripDocumentViewer" class="service-document-viewer hidden" title="Document PDF du service"></iframe>
+    </div>
   </div>
 </div>
 
@@ -1087,6 +1102,8 @@
   let busServiceDateOverrides = {};
   let transportServiceDocument = null;
   let transportTripDocumentUrl = null;
+  let busServiceDocument = null;
+  let busTripDocumentUrl = null;
   let toastTimer = null;
   let saveQueue = Promise.resolve();
 
@@ -1106,7 +1123,15 @@
     removeButton.classList.toggle('hidden', !transportServiceDocument);
   }
 
-  function readTransportServicePdf(file) {
+  function updateBusServiceDocumentLabel() {
+    const label = document.getElementById('busServiceDocumentName');
+    const removeButton = document.getElementById('removeBusServiceDocument');
+    if (!label || !removeButton) return;
+    label.textContent = busServiceDocument ? busServiceDocument.name : 'Aucun document ajouté.';
+    removeButton.classList.toggle('hidden', !busServiceDocument);
+  }
+
+  function readServicePdf(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
@@ -1455,7 +1480,7 @@
     ['serviceForm', 'busServiceGroupForm', 'vehicleForm', 'maintForm', 'tripEditForm', 'transportResourceForm', 'transportServiceForm', 'transportTripForm', 'transportTripEditForm'].forEach(id => {
       const f = document.getElementById(id);
       if (!f) return;
-      f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn, #removeTransportServiceDocument').forEach(el => {
+      f.querySelectorAll('input, select, textarea, button[type="submit"], #addBreakBtn, #removeTransportServiceDocument, #removeBusServiceDocument').forEach(el => {
         el.disabled = !edit;
       });
     });
@@ -1971,6 +1996,9 @@
     document.getElementById('toggleNewBusService').setAttribute('aria-expanded', 'false');
     document.getElementById('toggleNewBusService').textContent = '+ Nouveau service';
     document.getElementById('srvColor').value = '#2764e7';
+    busServiceDocument = null;
+    document.getElementById('busServiceDocumentFile').value = '';
+    updateBusServiceDocumentLabel();
     document.getElementById('srvBreaksList').innerHTML = '';
     document.getElementById('serviceFormTitle').textContent = 'Créer un service journalier préprogrammé';
     document.getElementById('cancelServiceEdit').classList.add('hidden');
@@ -1981,31 +2009,48 @@
   on('serviceForm', 'submit', e => {
     e.preventDefault();
     if (!canEdit()) return toast('Mode Lecteur : modification interdite.', 'error');
+    const form = e.currentTarget;
+    const saveButton = form.querySelector('button[type="submit"]');
+    const file = document.getElementById('busServiceDocumentFile').files[0];
+    if (file && (file.size > 4 * 1024 * 1024 || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf'))) {
+      return toast(file.size > 4 * 1024 * 1024 ? 'Le PDF ne peut pas dépasser 4 Mo.' : 'Choisissez un fichier PDF.', 'error');
+    }
     const id = document.getElementById('serviceId').value || 's_' + Date.now();
-    const srv = {
-      id,
-      sector: document.getElementById('srvSector').value.trim(),
-      name: document.getElementById('srvName').value.trim(),
-      route: document.getElementById('srvRoute').value.trim(),
-      maxPerDay: document.getElementById('srvMaxPerDay').value
-        ? Number(document.getElementById('srvMaxPerDay').value)
-        : null,
-      availableWeekdays: [...new Set(busServiceWeekdays)].sort((a, b) => a - b),
-      dateOverrides: { ...busServiceDateOverrides },
-      start: document.getElementById('srvStart').value,
-      end: document.getElementById('srvEnd').value,
-      color: document.getElementById('srvColor').value,
-      breaks: readBreaks('srvBreaksList')
-    };
-    if (srv.maxPerDay !== null && (!Number.isInteger(srv.maxPerDay) || srv.maxPerDay < 1)) {
+    const maxPerDay = document.getElementById('srvMaxPerDay').value ? Number(document.getElementById('srvMaxPerDay').value) : null;
+    if (maxPerDay !== null && (!Number.isInteger(maxPerDay) || maxPerDay < 1)) {
       return toast('Le maximum quotidien doit être un nombre entier supérieur à zéro.', 'error');
     }
-    const idx = data.services.findIndex(x => x.id === id);
-    if (idx >= 0) data.services[idx] = srv; else data.services.push(srv);
-    normalizeBusServiceGroups();
-    resetServiceForm();
-    save();
-    toast('Service préprogrammé enregistré.', 'success');
+    saveButton.disabled = true;
+    (async () => {
+      try {
+        const documentData = file ? await readServicePdf(file) : busServiceDocument;
+        const srv = {
+          id,
+          sector: document.getElementById('srvSector').value.trim(),
+          name: document.getElementById('srvName').value.trim(),
+          route: document.getElementById('srvRoute').value.trim(),
+          maxPerDay,
+          availableWeekdays: [...new Set(busServiceWeekdays)].sort((a, b) => a - b),
+          dateOverrides: { ...busServiceDateOverrides },
+          start: document.getElementById('srvStart').value,
+          end: document.getElementById('srvEnd').value,
+          color: document.getElementById('srvColor').value,
+          breaks: readBreaks('srvBreaksList'),
+          document: documentData
+        };
+        const idx = data.services.findIndex(x => x.id === id);
+        if (idx >= 0) data.services[idx] = srv; else data.services.push(srv);
+        normalizeBusServiceGroups();
+        resetServiceForm();
+        if (!await save()) return;
+        toast('Service préprogrammé enregistré.', 'success');
+      } catch (error) {
+        toast(`Impossible de lire le PDF : ${error.message}`, 'error');
+      } finally {
+        saveButton.disabled = false;
+        applyPermissions();
+      }
+    })();
   });
   on('toggleNewBusService', 'click', e => {
     const form = document.getElementById('serviceForm');
@@ -2130,6 +2175,11 @@
     document.getElementById('srvStart').value = s.start;
     document.getElementById('srvEnd').value = s.end;
     document.getElementById('srvColor').value = s.color || '#2764e7';
+    busServiceDocument = s.document && s.document.mimeType === 'application/pdf' && typeof s.document.base64 === 'string'
+      ? s.document
+      : null;
+    document.getElementById('busServiceDocumentFile').value = '';
+    updateBusServiceDocumentLabel();
     document.getElementById('srvBreaksList').innerHTML = '';
     (s.breaks || []).forEach(b => addBreakRow('srvBreaksList', b));
     document.getElementById('serviceFormTitle').textContent = 'Modifier le service préprogrammé';
@@ -2406,6 +2456,7 @@
   window.openTripModal = function (id) {
     const t = data.trips.find(x => x.id === id);
     if (!t) return;
+    closeBusTripDocument();
     document.getElementById('editTripId').value = t.id;
     document.getElementById('editTripName').value = t.name;
     document.getElementById('editTripRoute').value = t.route || '';
@@ -2415,9 +2466,28 @@
     document.getElementById('editTripStatus').value = t.status || 'Prévu';
     document.getElementById('editBreaksList').innerHTML = '';
     (t.breaks || []).forEach(b => addBreakRow('editBreaksList', b));
+    const service = data.services.find(item => item.id === t.serviceId || (!t.serviceId && item.name === t.name));
+    const attachment = service?.document;
+    const validDocument = attachment && attachment.mimeType === 'application/pdf' && typeof attachment.base64 === 'string'
+      ? attachment
+      : null;
+    document.getElementById('busTripDocumentPanel').classList.toggle('hidden', !validDocument);
+    document.getElementById('busTripDocumentName').textContent = validDocument ? validDocument.name : '';
     document.getElementById('tripModal').classList.remove('hidden');
   };
-  window.closeTripModal = () => document.getElementById('tripModal').classList.add('hidden');
+  function closeBusTripDocument() {
+    const viewer = document.getElementById('busTripDocumentViewer');
+    viewer.removeAttribute('src');
+    viewer.classList.add('hidden');
+    document.getElementById('toggleBusTripDocument').textContent = 'Afficher le PDF';
+    if (busTripDocumentUrl) URL.revokeObjectURL(busTripDocumentUrl);
+    busTripDocumentUrl = null;
+  }
+  window.closeTripModal = () => {
+    closeBusTripDocument();
+    document.getElementById('busTripDocumentPanel').classList.add('hidden');
+    document.getElementById('tripModal').classList.add('hidden');
+  };
 
   on('tripEditForm', 'submit', e => {
     e.preventDefault();
@@ -2587,7 +2657,7 @@
     saveButton.disabled = true;
     (async () => {
       try {
-        const documentData = file ? await readTransportServicePdf(file) : transportServiceDocument;
+        const documentData = file ? await readServicePdf(file) : transportServiceDocument;
         const mode = getTransportData();
         const id = document.getElementById('transportServiceId').value || 'service_' + Date.now();
         const service = {
@@ -2638,6 +2708,46 @@
     transportServiceDocument = null;
     document.getElementById('transportServiceDocumentFile').value = '';
     updateTransportServiceDocumentLabel();
+  });
+  on('busServiceDocumentFile', 'change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024 || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf')) {
+      e.target.value = '';
+      return toast(file.size > 4 * 1024 * 1024 ? 'Le PDF ne peut pas dépasser 4 Mo.' : 'Choisissez un fichier PDF.', 'error');
+    }
+    document.getElementById('busServiceDocumentName').textContent = file.name;
+    document.getElementById('removeBusServiceDocument').classList.remove('hidden');
+  });
+  on('removeBusServiceDocument', 'click', () => {
+    busServiceDocument = null;
+    document.getElementById('busServiceDocumentFile').value = '';
+    updateBusServiceDocumentLabel();
+  });
+  on('toggleBusTripDocument', 'click', () => {
+    const viewer = document.getElementById('busTripDocumentViewer');
+    if (!viewer.classList.contains('hidden')) {
+      viewer.classList.add('hidden');
+      document.getElementById('toggleBusTripDocument').textContent = 'Afficher le PDF';
+      return;
+    }
+    const trip = data.trips.find(item => item.id === document.getElementById('editTripId').value);
+    const service = trip && data.services.find(item => item.id === trip.serviceId || (!trip.serviceId && item.name === trip.name));
+    const attachment = service?.document;
+    if (!attachment || attachment.mimeType !== 'application/pdf' || typeof attachment.base64 !== 'string') {
+      return toast('Le document PDF de ce service est introuvable.', 'error');
+    }
+    try {
+      const binary = atob(attachment.base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      busTripDocumentUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      viewer.src = busTripDocumentUrl;
+      viewer.classList.remove('hidden');
+      document.getElementById('toggleBusTripDocument').textContent = 'Masquer le PDF';
+    } catch (error) {
+      toast(`Impossible d’ouvrir le PDF : ${error.message}`, 'error');
+    }
   });
   on('transportServiceCalendar', 'click', e => {
     const shiftButton = e.target.closest('[data-calendar-shift]');

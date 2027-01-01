@@ -6,6 +6,8 @@ Après connexion, le choix **Bus / Train / Bateau / Avion** ouvre l'activité so
 
 Chaque service Train, Bateau ou Avion peut aussi contenir un PDF (4 Mo maximum). Le fichier est synchronisé avec les autres données BleuPlan. Dans le planning, ouvre une mission issue du service pour afficher son document; le PDF ne s'affiche pas directement sur la grille.
 
+Les services Bus acceptent aussi un PDF facultatif (4 Mo maximum) depuis **+ Nouveau service** ou la modification d'un service. Ouvre ensuite une mission correspondante dans le planning et clique sur **Afficher le PDF** pour le consulter.
+
 Dans le planning Bus, **+ Groupage** réunit plusieurs services séparés sous un même intitulé. Ils restent indépendants et peuvent être affectés à des véhicules différents.
 
 Dans **Services préprogrammés** du Bus, **+ Nouveau service** ouvre le formulaire et **⚙ Paramètres du service** contient les jours habituels ainsi que le calendrier des exceptions : cliquer une date inverse la règle du jour, recliquer la rétablit. **+ Groupage** crée un groupe par secteur et nom puis permet d'y sélectionner plusieurs services; dans le planning ils restent déplaçables séparément.
